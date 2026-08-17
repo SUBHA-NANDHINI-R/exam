@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hallmark — Exam Seating System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#16213A; --ink-soft:#2B3556;
+  --indigo:#3D4FE0; --indigo-dark:#2A38B8; --indigo-pale:#EAEBFB;
+  --parchment:#F6F4EE; --paper:#FFFFFF; --line:#E3E0D4;
+  --amber:#C8842A; --amber-bg:#FBF0DD;
+  --green:#1F8F58; --green-bg:#E4F6EC;
+  --red:#C13A3A; --red-bg:#FBE7E7;
+  --muted:#6B7280;
+  --radius:10px; --radius-lg:16px;
+  --shadow:0 1px 2px rgba(22,33,58,.06), 0 8px 24px -12px rgba(22,33,58,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--parchment); color:var(--ink);
+  font-family:'Inter',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{font-family:'Fraunces',serif; letter-spacing:-.01em;}
+.mono{font-family:'JetBrains Mono',monospace;}
+a{color:inherit}
+button{font-family:inherit; cursor:pointer;}
+::selection{background:var(--indigo); color:#fff;}
+:focus-visible{outline:2px solid var(--indigo); outline-offset:2px;}
+
+/* ---------- layout shells ---------- */
+#app{min-height:100vh; display:flex; flex-direction:column;}
+.container{max-width:1180px; margin:0 auto; padding:0 24px; width:100%;}
+
+/* ---------- public nav ---------- */
+.pub-nav{display:flex; align-items:center; justify-content:space-between; padding:20px 0; border-bottom:1px solid var(--line);}
+.brand{display:flex; align-items:center; gap:10px; font-family:'Fraunces',serif; font-weight:600; font-size:20px; cursor:pointer;}
+.brand-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--indigo),var(--ink)); position:relative; flex-shrink:0;}
+.brand-mark::before,.brand-mark::after{content:'';position:absolute;width:6px;height:6px;border-radius:1.5px;background:#fff;top:8px;}
+.brand-mark::before{left:7px;}
+.brand-mark::after{left:17px; top:16px;}
+.pub-links{display:flex; gap:8px; align-items:center;}
+.btn{
+  border:1px solid var(--line); background:var(--paper); color:var(--ink);
+  padding:9px 16px; border-radius:999px; font-size:14px; font-weight:600;
+  transition:.15s; white-space:nowrap;
+}
+.btn:hover{border-color:var(--indigo); color:var(--indigo);}
+.btn-primary{background:var(--ink); color:#fff; border-color:var(--ink);}
+.btn-primary:hover{background:var(--indigo); border-color:var(--indigo); color:#fff;}
+.btn-indigo{background:var(--indigo); color:#fff; border-color:var(--indigo);}
+.btn-indigo:hover{background:var(--indigo-dark); border-color:var(--indigo-dark);}
+.btn-ghost{background:transparent; border-color:transparent;}
+.btn-ghost:hover{background:var(--indigo-pale); color:var(--indigo); border-color:transparent;}
+.btn-danger{color:var(--red); border-color:var(--red-bg); background:var(--red-bg);}
+.btn-danger:hover{background:var(--red); color:#fff;}
+.btn-sm{padding:6px 12px; font-size:13px;}
+.btn:disabled{opacity:.5; cursor:not-allowed;}
+
+/* ---------- hero ---------- */
+.hero{padding:76px 0 60px; position:relative; overflow:hidden;}
+.hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:56px; align-items:center;}
+.eyebrow{font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--indigo); font-weight:700; margin-bottom:18px; display:flex; align-items:center; gap:8px;}
+.eyebrow::before{content:''; width:18px; height:1px; background:var(--indigo);}
+.hero h1{font-size:52px; line-height:1.03; font-weight:600; margin:0 0 20px; color:var(--ink);}
+.hero h1 em{font-style:italic; color:var(--indigo);}
+.hero p.sub{font-size:17px; color:var(--muted); max-width:480px; line-height:1.6; margin:0 0 32px;}
+.hero-cta{display:flex; gap:12px; flex-wrap:wrap;}
+.hero-cta .btn{padding:13px 24px; font-size:15px;}
+
+/* seat grid signature visual */
+.seatviz{background:var(--ink); border-radius:var(--radius-lg); padding:26px; box-shadow:var(--shadow);}
+.seatviz-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+.seatviz-head .mono{color:#8E9BD9; font-size:11px; letter-spacing:.08em; text-transform:uppercase;}
+.seatviz-head .live{display:flex; align-items:center; gap:6px; color:#7FE3A6; font-size:11px; font-family:'JetBrains Mono',monospace;}
+.dot{width:6px;height:6px;border-radius:50%;background:#7FE3A6; animation:pulse 1.6s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sgrid{display:grid; grid-template-columns:repeat(6,1fr); gap:7px;}
+.scell{aspect-ratio:1; border-radius:6px; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:13px; color:#fff; opacity:0; animation:pop .4s forwards; }
+@keyframes pop{from{opacity:0; transform:scale(.6)} to{opacity:1; transform:scale(1)}}
+.seatviz-foot{margin-top:16px; color:#B9C2E8; font-size:12.5px; line-height:1.5;}
+
+/* feature cards */
+.features{padding:10px 0 80px;}
+.features h2{font-size:28px; margin:0 0 8px;}
+.features > p{color:var(--muted); margin:0 0 32px; max-width:520px;}
+.fgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+.fcard{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:22px; transition:.15s;}
+.fcard:hover{border-color:var(--indigo); transform:translateY(-2px); box-shadow:var(--shadow);}
+.fcard .fi{width:34px;height:34px;border-radius:8px; background:var(--indigo-pale); color:var(--indigo); display:flex; align-items:center; justify-content:center; margin-bottom:14px; font-size:16px;}
+.fcard h3{font-size:16px; margin:0 0 6px; font-family:'Inter'; font-weight:700;}
+.fcard p{font-size:13.5px; color:var(--muted); margin:0; line-height:1.5;}
+.pub-footer{border-top:1px solid var(--line); padding:26px 0; color:var(--muted); font-size:13px; text-align:center;}
+
+/* ---------- generic page header ---------- */
+.page-wrap{padding:36px 0 64px;}
+.page-head{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:24px; flex-wrap:wrap;}
+.page-head h1{font-size:28px; margin:0 0 4px;}
+.page-head p{color:var(--muted); margin:0; font-size:14px;}
+.back-link{display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; font-weight:600; margin-bottom:16px; text-decoration:none;}
+.back-link:hover{color:var(--indigo);}
+
+/* ---------- student search ---------- */
+.search-card{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-lg); padding:32px; max-width:520px; margin:0 auto; box-shadow:var(--shadow);}
+.field{margin-bottom:16px;}
+.field label{display:block; font-size:12.5px; font-weight:700; color:var(--ink-soft); margin-bottom:6px; text-transform:uppercase; letter-spacing:.04em;}
+.field input,.field select,.field textarea{
+  width:100%; padding:11px 13px; border:1.5px solid var(--line); border-radius:8px; font-size:14.5px; font-family:inherit; background:#fff; color:var(--ink);
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--indigo);}
+.field .hint{font-size:12px; color:var(--muted); margin-top:5px;}
+.field .err{font-size:12px; color:var(--red); margin-top:5px; font-weight:600;}
+.roll-input-row{display:flex; gap:10px;}
+.roll-input-row input{flex:1;}
+
+.result-card{max-width:560px; margin:24px auto 0; background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow);}
+.result-head{background:var(--ink); color:#fff; padding:22px 26px;}
+.result-head .rname{font-family:'Fraunces',serif; font-size:22px; font-weight:600;}
+.result-head .rroll{font-family:'JetBrains Mono',monospace; color:#9AA6E0; font-size:13px; margin-top:4px;}
+.result-body{padding:22px 26px;}
+.result-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px 20px; margin-bottom:18px;}
+.result-grid .ri-label{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; margin-bottom:3px;}
+.result-grid .ri-val{font-size:15px; font-weight:600;}
+.seatnum-badge{display:inline-flex; align-items:center; gap:8px; background:var(--indigo-pale); color:var(--indigo); padding:6px 14px; border-radius:999px; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:14px;}
+.minimap{border:1.5px dashed var(--line); border-radius:10px; padding:16px; margin-top:6px;}
+.minimap-row{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--muted); margin-bottom:10px;}
+.minimap-bldg{display:flex; gap:6px;}
+.minimap-floor{width:38px; height:26px; border-radius:5px; background:var(--line); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--muted);}
+.minimap-floor.active{background:var(--indigo); color:#fff;}
+.result-actions{display:flex; gap:10px; padding:0 26px 24px;}
+
+/* ---------- admin/invigilator shell ---------- */
+.app-shell{display:flex; min-height:100vh;}
+.sidebar{width:230px; background:var(--ink); color:#dfe3f7; flex-shrink:0; display:flex; flex-direction:column; position:sticky; top:0; height:100vh;}
+.sidebar .brand{color:#fff; padding:22px 20px; border-bottom:1px solid rgba(255,255,255,.08); margin:0;}
+.side-nav{padding:14px 10px; flex:1; overflow-y:auto;}
+.side-link{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; font-size:14px; font-weight:600; color:#B7BEDD; margin-bottom:2px; transition:.12s;}
+.side-link:hover{background:rgba(255,255,255,.06); color:#fff;}
+.side-link.active{background:var(--indigo); color:#fff;}
+.side-ic{width:16px; text-align:center; font-size:14px;}
+.side-foot{padding:14px 20px; border-top:1px solid rgba(255,255,255,.08); font-size:13px;}
+.side-role{color:#8E9BD9; font-size:11px; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px;}
+.main-col{flex:1; min-width:0;}
+.topbar{display:none; align-items:center; justify-content:space-between; padding:14px 20px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20;}
+.hamburger{width:38px; height:38px; border-radius:8px; border:1px solid var(--line); background:#fff; display:flex; align-items:center; justify-content:center; font-size:18px;}
+
+/* ---------- dashboard cards ---------- */
+.stat-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:14px; margin-bottom:28px;}
+.stat-card{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:18px; transition:.15s; text-align:left;}
+.stat-card.clickable{cursor:pointer;}
+.stat-card.clickable:hover{border-color:var(--indigo); transform:translateY(-2px); box-shadow:var(--shadow);}
+.stat-card .sv{font-family:'Fraunces',serif; font-size:26px; font-weight:600;}
+.stat-card .sl{font-size:12px; color:var(--muted); margin-top:2px; font-weight:600;}
+
+/* ---------- dashboard charts ---------- */
+.chart-grid{display:grid; grid-template-columns:1.2fr 1fr; gap:16px; margin-bottom:22px;}
+.chart-bar-row{display:flex; align-items:center; gap:10px; padding:7px 0; cursor:pointer; border-radius:6px;}
+.chart-bar-row:hover{background:var(--indigo-pale);}
+.chart-bar-label{width:82px; flex-shrink:0; font-size:12.5px; font-weight:600; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.chart-bar-track{flex:1; height:16px; background:var(--parchment); border-radius:5px; overflow:hidden; position:relative;}
+.chart-bar-fill{height:100%; border-radius:5px; transition:width .5s ease;}
+.chart-bar-val{width:64px; text-align:right; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--muted); flex-shrink:0;}
+.donut-wrap{display:flex; align-items:center; gap:18px; flex-wrap:wrap;}
+.donut-legend{display:flex; flex-direction:column; gap:7px; font-size:12.5px;}
+.donut-legend-item{display:flex; align-items:center; gap:7px; cursor:default;}
+.donut-legend-item .leg-dot{width:10px;height:10px;border-radius:3px; flex-shrink:0;}
+.donut-seg{transition:.15s; cursor:pointer;}
+.donut-seg:hover{opacity:.75;}
+
+.panel{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:22px;}
+.panel-head{display:flex; justify-content:space-between; align-items:center; padding:18px 22px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:10px;}
+.panel-head h3{margin:0; font-size:16px; font-family:'Inter'; font-weight:700;}
+.panel-body{padding:6px 22px 22px;}
+
+table{width:100%; border-collapse:collapse; font-size:13.5px;}
+th{text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; padding:10px 12px; border-bottom:1.5px solid var(--line); white-space:nowrap;}
+td{padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+.table-scroll{overflow-x:auto;}
+.badge{display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.02em;}
+.badge-draft{background:#EEF0F7; color:var(--muted);}
+.badge-generated{background:var(--amber-bg); color:var(--amber);}
+.badge-published{background:var(--green-bg); color:var(--green);}
+.badge-present{background:var(--green-bg); color:var(--green);}
+.badge-absent{background:var(--red-bg); color:var(--red);}
+.icon-btn{width:30px; height:30px; border-radius:7px; border:1px solid var(--line); background:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:13px; margin-right:4px;}
+.icon-btn:hover{border-color:var(--indigo); color:var(--indigo);}
+
+.toolbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px;}
+.toolbar input[type=text],.toolbar select{padding:9px 12px; border:1.5px solid var(--line); border-radius:8px; font-size:13.5px; font-family:inherit;}
+.toolbar .spacer{flex:1;}
+
+.empty-state{text-align:center; padding:56px 20px; color:var(--muted);}
+.empty-state .ei{font-size:30px; margin-bottom:12px;}
+.empty-state h4{margin:0 0 6px; color:var(--ink); font-family:'Fraunces',serif; font-size:19px;}
+.empty-state p{margin:0 0 18px; font-size:13.5px;}
+
+/* hall / subject cards */
+.card-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+.hall-card{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:18px;}
+.hall-card .hc-top{display:flex; justify-content:space-between; align-items:flex-start;}
+.hall-card h4{margin:0; font-family:'Fraunces',serif; font-size:18px;}
+.hall-card .hc-loc{font-size:12.5px; color:var(--muted); margin-top:2px;}
+.hall-card .hc-stats{display:flex; gap:14px; margin-top:14px; font-size:12.5px;}
+.hall-card .hc-stats b{display:block; font-size:16px; font-family:'JetBrains Mono',monospace;}
+
+/* seating grid preview */
+.seat-legend{display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;}
+.leg-item{display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted);}
+.leg-dot{width:12px;height:12px;border-radius:3px;}
+.plan-grid-wrap{overflow-x:auto; padding-bottom:6px;}
+.plan-grid{display:inline-grid; gap:6px; border:1px solid var(--line); padding:14px; border-radius:10px; background:#FBFAF6;}
+.seatcell{width:64px; height:52px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; color:#fff; position:relative; transition:.12s;}
+.seatcell .sc-roll{font-family:'JetBrains Mono',monospace; font-size:10px;}
+.seatcell .sc-sub{font-size:9px; opacity:.85;}
+.seatcell.conflict{outline:2px solid var(--red); outline-offset:1px;}
+.seatcell.empty{background:#EDEAE0; color:var(--muted);}
+.seatcell.editable{cursor:pointer;}
+.seatcell.editable:hover{transform:translateY(-3px) scale(1.04); box-shadow:0 6px 14px -6px rgba(22,33,58,.4); z-index:2;}
+.seatcell.selected{outline:3px solid var(--indigo); outline-offset:1px; transform:translateY(-3px) scale(1.05); z-index:3;}
+.seatcell.buffer{background:repeating-linear-gradient(45deg,#DCD8C8,#DCD8C8 6px,#CFC9B4 6px,#CFC9B4 12px); color:#9A9280; font-size:8.5px; cursor:not-allowed;}
+.rowlabel{display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--muted); font-weight:700;}
+.swap-hint{font-size:12.5px; color:var(--indigo); font-weight:600; margin-bottom:10px; display:flex; align-items:center; gap:6px;}
+
+/* ---------- interactive background ---------- */
+#bgCanvas{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;}
+#app{position:relative; z-index:1;}
+
+/* modal */
+.modal-overlay{position:fixed; inset:0; background:rgba(22,33,58,.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px;}
+.modal{background:#fff; border-radius:var(--radius-lg); max-width:560px; width:100%; max-height:86vh; overflow-y:auto; box-shadow:0 24px 60px rgba(0,0,0,.3);}
+.modal-head{display:flex; justify-content:space-between; align-items:center; padding:20px 24px; border-bottom:1px solid var(--line);}
+.modal-head h3{margin:0; font-family:'Fraunces',serif; font-size:19px;}
+.modal-close{width:30px;height:30px;border-radius:7px; border:none; background:var(--parchment); font-size:15px;}
+.modal-body{padding:22px 24px;}
+.modal-foot{display:flex; justify-content:flex-end; gap:10px; padding:16px 24px; border-top:1px solid var(--line);}
+.form-row2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+
+/* toast */
+.toast-wrap{position:fixed; bottom:22px; right:22px; z-index:200; display:flex; flex-direction:column; gap:8px;}
+.toast{background:var(--ink); color:#fff; padding:12px 18px; border-radius:9px; font-size:13.5px; font-weight:600; box-shadow:var(--shadow); display:flex; align-items:center; gap:8px; animation:slidein .2s ease;}
+.toast.err{background:var(--red);}
+.toast.ok{background:var(--green);}
+@keyframes slidein{from{transform:translateY(8px); opacity:0} to{transform:translateY(0); opacity:1}}
+
+/* confirm dialog reuses modal */
+.warn-box{background:var(--amber-bg); border:1px solid #EAD3A5; color:#8A5A11; padding:12px 14px; border-radius:8px; font-size:13px; margin-bottom:14px; line-height:1.5;}
+.err-box{background:var(--red-bg); border:1px solid #EFC0C0; color:var(--red); padding:12px 14px; border-radius:8px; font-size:13px; margin-bottom:14px; line-height:1.5;}
+.ok-box{background:var(--green-bg); border:1px solid #BCE6CD; color:var(--green); padding:12px 14px; border-radius:8px; font-size:13px; margin-bottom:14px; line-height:1.5;}
+
+.tabs{display:flex; gap:4px; border-bottom:1px solid var(--line); margin-bottom:18px;}
+.tab{padding:10px 4px; margin-right:20px; font-size:13.5px; font-weight:700; color:var(--muted); border-bottom:2px solid transparent; cursor:pointer;}
+.tab.active{color:var(--indigo); border-color:var(--indigo);}
+
+.login-wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;}
+.login-card{width:100%; max-width:400px; background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg); padding:36px; box-shadow:var(--shadow);}
+.login-card .brand{justify-content:center; margin-bottom:6px;}
+.login-card p.sub{text-align:center; color:var(--muted); font-size:13.5px; margin:0 0 24px;}
+.demo-note{background:var(--indigo-pale); color:var(--indigo-dark); font-size:12px; padding:10px 12px; border-radius:8px; margin-top:14px; line-height:1.5;}
+
+/* invigilator hall cards */
+.ih-card{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:20px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;}
+.ih-info h4{margin:0 0 6px; font-family:'Fraunces',serif; font-size:18px;}
+.ih-info .ih-meta{font-size:13px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap;}
+
+.print-only{display:none;}
+@media print{
+  body *{visibility:hidden;}
+  #print-area, #print-area *{visibility:visible;}
+  #print-area{position:absolute; left:0; top:0; width:100%; padding:20px;}
+}
+
+/* responsive */
+@media (max-width:980px){
+  .hero-grid{grid-template-columns:1fr;}
+  .fgrid{grid-template-columns:1fr 1fr;}
+  .stat-grid{grid-template-columns:repeat(3,1fr);}
+  .card-grid{grid-template-columns:1fr 1fr;}
+}
+@media (max-width:760px){
+  .hero h1{font-size:36px;}
+  .pub-links .btn span.full{display:none;}
+  .sidebar{position:fixed; left:-260px; top:0; z-index:50; transition:.2s; box-shadow:0 0 0 9999px rgba(0,0,0,0);}
+  .sidebar.open{left:0; box-shadow:0 0 0 9999px rgba(0,0,0,.4);}
+  .topbar{display:flex;}
+  .fgrid{grid-template-columns:1fr;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .card-grid{grid-template-columns:1fr;}
+  .result-grid{grid-template-columns:1fr 1fr;}
+  .form-row2{grid-template-columns:1fr;}
+  table.responsive-cards thead{display:none;}
+  table.responsive-cards, table.responsive-cards tbody, table.responsive-cards tr, table.responsive-cards td{display:block; width:100%;}
+  table.responsive-cards tr{border:1px solid var(--line); border-radius:10px; margin-bottom:10px; padding:8px 4px;}
+  table.responsive-cards td{border:none; display:flex; justify-content:space-between; gap:10px; padding:7px 10px; font-size:13px;}
+  table.responsive-cards td::before{content:attr(data-label); font-weight:700; color:var(--muted); font-size:11px; text-transform:uppercase;}
+}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div id="app"></div>
+<div id="print-area"></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* =========================================================
+   HALLMARK — Exam Seating Management (client-side demo app)
+   Single-file vanilla JS. State persisted via window.storage
+   (shared across the admin / invigilator / student roles so
+   the whole flow works end-to-end in one browser).
+   ========================================================= */
+
+const STORE_KEY = 'hallmark_db_v1';
+const SUBJECT_COLORS = ['#3D4FE0','#C8842A','#1F8F58','#C13A3A','#8E44AD','#0E7C86','#B8860B','#D6336C'];
+
+let DB = null;          // in-memory mirror of persisted data
+let SESSION = { role: null, invigilatorId: null }; // not persisted (per spec: memory only)
+let UI = {
+  view: 'landing',        // landing | studentSearch | adminLogin | invigilatorLogin | admin | invigilator
+  adminTab: 'dashboard',
+  invigTab: 'dashboard',
+  sidebarOpen: false,
+  modal: null,             // {type, data}
+  studentSearchResult: null,
+  studentSearchError: null,
+  searchExamId: null,      // exam picked on the student "Find My Seat" screen
+  invigSearchResult: null, // invigilator "Find My Hall" quick lookup result
+  invigSearchError: null,
+  lastEmpQuery: '',
+  activeExamId: null,      // for seating generator / plans / attendance filters
+  activeHallId: null,      // invigilator open-hall view
+  filters: {},
+  genSelectedHalls: [],
+  genAdjacency: { lr:true, fb:true, diag:false, shuffle:true, buffer:false },
+  selectedSeat: null,      // {examId, hallId, row, col} — first seat picked for a manual swap
+};
+
+/* ---------------- persistence ---------------- */
+function seedData(){
+  const subjects = [
+    {id:'sub1', code:'CS201', name:'Data Structures'},
+    {id:'sub2', code:'PH101', name:'Physics'},
+    {id:'sub3', code:'CH101', name:'Chemistry'},
+    {id:'sub4', code:'MA201', name:'Mathematics II'},
+    {id:'sub5', code:'EE201', name:'Electrical Circuits'},
+  ];
+  const depts = ['CSE','ECE','MECH','EEE','CIVIL'];
+  const names = ['Arun Kumar','Divya Sree','Karthik Raj','Meena Priya','Suresh Babu','Anitha R','Vignesh S','Lakshmi N','Rahul Dev','Priya Dharshini',
+    'Naveen Kumar','Shalini M','Bala Murugan','Kavya Shree','Dinesh Kumar','Swathi R','Gokul Raj','Nithya S','Praveen K','Deepika V'];
+  const students = names.map((n,i)=>({
+    id:'stu'+(i+1),
+    rollNumber:'23'+depts[i%depts.length]+String(100+i),
+    name:n, department:depts[i%depts.length],
+    year:2, section:['A','B'][i%2],
+    subjectId: subjects[i%subjects.length].id,
+  }));
+  const halls = [
+    {id:'hall1', name:'H-204', building:'Main Block', floor:2, rows:8, cols:10},
+    {id:'hall2', name:'H-105', building:'Main Block', floor:1, rows:6, cols:8},
+    {id:'hall3', name:'S-302', building:'Science Block', floor:3, rows:6, cols:8},
+    {id:'hall4', name:'S-101', building:'Science Block', floor:1, rows:5, cols:6},
+    {id:'hall5', name:'L-201', building:'Library Block', floor:2, rows:5, cols:8},
+  ];
+  const invigilators = [
+    ['Dr. Ravi Kumar','CSE'],['Ms. Priya Ramesh','ECE'],['Dr. Suresh Iyer','MATH'],['Mr. Anand Vel','MECH'],
+    ['Dr. Kavitha S','PHY'],['Ms. Deepa N','CHEM'],['Mr. Vignesh T','EEE'],['Dr. Meera Krishnan','CSE'],
+  ].map((v,i)=>({id:'inv'+(i+1), employeeId:'EMP'+(1001+i), name:v[0], department:v[1], email:v[0].toLowerCase().replace(/[^a-z]/g,'.')+'@college.edu', phone:'98'+ (40000000+i*1111)}));
+  const exams = [
+    {id:'exam1', name:'End Semester Examination', date:'2026-08-20', startTime:'10:00', endTime:'13:00', semester:'IV', academicYear:'2025–2026', status:'draft'},
+    {id:'exam2', name:'Mid Semester Examination', date:'2026-09-05', startTime:'09:30', endTime:'11:30', semester:'IV', academicYear:'2025–2026', status:'draft'},
+    {id:'exam3', name:'Practical Assessment', date:'2026-09-15', startTime:'14:00', endTime:'16:00', semester:'IV', academicYear:'2025–2026', status:'draft'},
+  ];
+  return {subjects, students, halls, invigilators, exams, invigilatorAssignments:[], seatingPlans:{}, attendance:{}};
+}
+
+function loadDB(){
+  try{
+    const saved = localStorage.getItem(STORE_KEY);
+    if(saved){
+      DB = JSON.parse(saved);
+      return;
+    }
+  }catch(e){
+    console.error('Storage load failed:', e);
+  }
+
+  DB = seedData();
+  saveDB();
+}
+
+function saveDB(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify(DB));
+  }catch(e){
+    console.error('Storage save failed:', e);
+    if(typeof toast === 'function'){
+      toast('Unable to save data. Please check browser storage.', 'err');
+    }
+  }
+}
+
+// Local backup helpers: useful before clearing browser data or moving the app.
+function exportLocalBackup(){
+  const blob = new Blob([JSON.stringify(DB, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'hallmark-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function importLocalBackup(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    try{
+      const imported = JSON.parse(reader.result);
+      if(!imported || !Array.isArray(imported.students) || !Array.isArray(imported.exams)){
+        throw new Error('Invalid Hallmark backup file');
+      }
+      DB = imported;
+      saveDB();
+      render();
+      toast('Backup restored successfully.', 'ok');
+    }catch(e){
+      console.error('Backup import failed:', e);
+      toast('Invalid backup file.', 'err');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------------- helpers ---------------- */
+function uid(prefix){ return prefix + Math.random().toString(36).slice(2,9); }
+function fmtDate(d){ if(!d) return ''; const dt = new Date(d+'T00:00:00'); return dt.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}); }
+function fmtTime(t){ if(!t) return ''; const [h,m] = t.split(':').map(Number); const ap = h>=12?'PM':'AM'; const hh = ((h+11)%12)+1; return `${hh}:${String(m).padStart(2,'0')} ${ap}`; }
+function subjectById(id){ return DB.subjects.find(s=>s.id===id); }
+function studentById(id){ return DB.students.find(s=>s.id===id); }
+function hallById(id){ return DB.halls.find(h=>h.id===id); }
+function examById(id){ return DB.exams.find(e=>e.id===id); }
+function invById(id){ return DB.invigilators.find(i=>i.id===id); }
+function subjectColor(subjectId){ const idx = DB.subjects.findIndex(s=>s.id===subjectId); return SUBJECT_COLORS[idx>=0?idx%SUBJECT_COLORS.length:0]; }
+function rowLabelFor(r){ return String.fromCharCode(65+(r%26)) + (r>=26?Math.floor(r/26):''); }
+function shuffleArray(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+/* Recomputes same-subject-neighbor warnings for a plan from its current allocations —
+   used both after generation and after a manual seat swap so constraints stay enforced. */
+function computeConflicts(examId){
+  const plan = DB.seatingPlans[examId];
+  if(!plan) return [];
+  const adjacency = plan.adjacency || {lr:true,fb:true,diag:false};
+  const byPos = {};
+  plan.allocations.forEach(a=>{ byPos[a.hallId+'_'+a.row+'_'+a.col] = a; });
+  function neighborsAt(hallId,row,col){
+    const offsets = [];
+    if(adjacency.lr){ offsets.push([0,-1],[0,1]); }
+    if(adjacency.fb){ offsets.push([-1,0],[1,0]); }
+    if(adjacency.diag){ offsets.push([-1,-1],[-1,1],[1,-1],[1,1]); }
+    return offsets.map(([dr,dc])=>byPos[hallId+'_'+(row+dr)+'_'+(col+dc)]).filter(Boolean);
+  }
+  const warnings = [];
+  plan.allocations.forEach(a=>{
+    const st = studentById(a.studentId);
+    if(!st) return;
+    const hasConflict = neighborsAt(a.hallId,a.row,a.col).some(n=>{ const s2=studentById(n.studentId); return s2 && s2.subjectId===st.subjectId; });
+    if(hasConflict) warnings.push(`Seat ${a.seatNumber} in ${hallById(a.hallId).name} (Row ${a.rowLabel}) sits next to a same-subject student.`);
+  });
+  plan.warnings = warnings;
+  return warnings;
+}
+function colLetter(seatCode){ return seatCode; }
+function toast(msg, kind){
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind?(' '+kind):'');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='.25s'; setTimeout(()=>el.remove(),250); }, 2400);
+}
+function esc(s){ return (s===undefined||s===null)?'':String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function csvDownload(filename, rows){
+  const csv = rows.map(r=>r.map(v=>{
+    v = (v===undefined||v===null)?'':String(v);
+    if(v.includes(',')||v.includes('"')||v.includes('\n')) v = '"'+v.replace(/"/g,'""')+'"';
+    return v;
+  }).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+function doPrint(html){
+  document.getElementById('print-area').innerHTML = html;
+  window.print();
+}
+
+/* ---------------- rendering root ---------------- */
+function render(){
+  const app = document.getElementById('app');
+  UI.sidebarOpen = false;
+  if(UI.view==='landing') app.innerHTML = renderLanding();
+  else if(UI.view==='studentSearch') app.innerHTML = renderStudentSearch();
+  else if(UI.view==='invigilatorSearch') app.innerHTML = renderInvigilatorSearch();
+  else if(UI.view==='adminLogin') app.innerHTML = renderLogin('admin');
+  else if(UI.view==='invigilatorLogin') app.innerHTML = renderLogin('invigilator');
+  else if(UI.view==='admin') app.innerHTML = renderShell('admin');
+  else if(UI.view==='invigilator') app.innerHTML = renderShell('invigilator');
+  renderModal();
+  window.scrollTo(0,0);
+}
+
+/* ---------------- LANDING ---------------- */
+function seatVizCells(){
+  // deterministic non-adjacent pattern across 6 cols x 3 rows using subject index rotation
+  const pattern = [];
+  const nSub = 5;
+  for(let r=0;r<3;r++){
+    for(let c=0;c<6;c++){
+      const idx = (r + c*2) % nSub; // interleave to avoid same idx adjacent horizontally/vertically
+      pattern.push(idx);
+    }
+  }
+  return pattern.map((idx,i)=>{
+    const letters = ['DS','PH','CH','MA','EE'];
+    return `<div class="scell" style="background:${SUBJECT_COLORS[idx]}; animation-delay:${i*35}ms">${letters[idx]}</div>`;
+  }).join('');
+}
+function renderLanding(){
+  return `
+  <div class="container">
+    <div class="pub-nav">
+      <div class="brand" onclick="go('landing')"><div class="brand-mark"></div>Hallmark</div>
+      <div class="pub-links">
+        <button class="btn" onclick="go('studentSearch')">Find My Seat</button>
+        <button class="btn" onclick="go('invigilatorSearch')">Find My Hall</button>
+        <button class="btn" onclick="go('adminLogin')"><span class="full">Admin</span> Login</button>
+        <button class="btn btn-primary" onclick="go('invigilatorLogin')"><span class="full">Invigilator</span> Login</button>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">Examination Seating, Solved</div>
+          <h1>Find your exam seat<br>in <em>seconds.</em></h1>
+          <p class="sub">Smart exam seating arrangements designed to make examinations easier, faster and more secure — automatic hall allotment that keeps same-subject students apart.</p>
+          <div class="hero-cta">
+            <button class="btn btn-primary" onclick="go('studentSearch')">Find My Seat →</button>
+            <button class="btn btn-indigo" onclick="go('invigilatorSearch')">Find My Hall →</button>
+            <button class="btn" onclick="go('adminLogin')">Admin Login</button>
+          </div>
+        </div>
+        <div class="seatviz">
+          <div class="seatviz-head">
+            <span class="mono">HALL H-204 · LIVE ALLOCATION</span>
+            <span class="live"><span class="dot"></span>NO REPEATS ADJACENT</span>
+          </div>
+          <div class="sgrid">${seatVizCells()}</div>
+          <div class="seatviz-foot">Every colour is a subject. The engine interleaves students row by row so no two neighbours share a paper.</div>
+        </div>
+      </div>
+    </div>
+    <div class="features">
+      <h2>Everything a controller's office needs</h2>
+      <p>One system for allocation, invigilation and student self-service — from upload to printed attendance sheet.</p>
+      <div class="fgrid">
+        ${featureCard('◫','Automatic Seat Allocation','Upload your student list and halls — seats are assigned in moments, respecting every capacity limit.')}
+        ${featureCard('⛨','Anti-Cheating Seating','A round-robin interleaving algorithm keeps same-subject students off adjacent seats, with configurable rules.')}
+        ${featureCard('⌕','Instant Student Search','No accounts needed. Students search a roll number and get hall, floor, row and seat immediately.')}
+        ${featureCard('☰','Hall-wise Attendance','Invigilators mark attendance from a live seating chart and print a signed sheet on the spot.')}
+        ${featureCard('▤','Printable Seating Charts','Every hall plan, allocation table and report is one click from print or CSV export.')}
+        ${featureCard('◈','Built for Scale','Handles multiple exams, buildings and floors at once — drafts, previews, regenerates, publishes.')}
+      </div>
+    </div>
+  </div>
+  <div class="pub-footer">Hallmark Exam Seating System — demo build for academic administration.</div>
+  `;
+}
+function featureCard(icon,title,desc){
+  return `<div class="fcard"><div class="fi">${icon}</div><h3>${title}</h3><p>${desc}</p></div>`;
+}
+
+/* ---------------- STUDENT SEARCH ---------------- */
+function renderStudentSearch(){
+  const r = UI.studentSearchResult;
+  return `
+  <div class="container">
+    <div class="pub-nav">
+      <div class="brand" onclick="go('landing')"><div class="brand-mark"></div>Hallmark</div>
+      <div class="pub-links"><button class="btn" onclick="go('landing')">← Home</button></div>
+    </div>
+  </div>
+  <div class="container page-wrap">
+    <div style="text-align:center; margin-bottom:28px;">
+      <h1 class="display" style="font-size:30px; margin:0 0 6px;">Find Your Exam Seat</h1>
+      <p style="color:var(--muted); margin:0;">Enter your roll number exactly as printed on your hall ticket.</p>
+    </div>
+    <div class="search-card">
+      <div class="field">
+        <label>Select Exam</label>
+        <select id="examSearchSelect" onchange="UI.searchExamId=this.value||null">
+          <option value="">Any exam (most recent)</option>
+          ${[...DB.exams].sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<option value="${e.id}" ${UI.searchExamId===e.id?'selected':''}>${esc(e.name)} — ${fmtDate(e.date)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Enter your Roll Number</label>
+        <div class="roll-input-row">
+          <input type="text" id="rollSearchInput" placeholder="e.g. 23CSE101" class="mono" value="${esc(UI.lastRollQuery||'')}" onkeydown="if(event.key==='Enter') doStudentSearch()">
+          <button class="btn btn-indigo" onclick="doStudentSearch()">Find My Seat</button>
+        </div>
+        ${UI.studentSearchError?`<div class="err" style="margin-top:8px;">${esc(UI.studentSearchError)}</div>`:''}
+      </div>
+    </div>
+    ${r? renderSeatResultCard(r) : ''}
+  </div>`;
+}
+function doStudentSearch(){
+  const input = document.getElementById('rollSearchInput');
+  const val = input.value.trim();
+  UI.lastRollQuery = val;
+  UI.studentSearchError = null; UI.studentSearchResult = null;
+  if(!val){ UI.studentSearchError = 'Roll number cannot be empty.'; render(); return; }
+  const student = DB.students.find(s=>s.rollNumber.toLowerCase()===val.toLowerCase());
+  if(!student){ UI.studentSearchError = 'No student found with that roll number.'; render(); return; }
+  // find a published allocation for this student — scoped to the chosen exam, or across exams (latest first) if none chosen
+  let found = null;
+  const examPool = UI.searchExamId
+    ? DB.exams.filter(e=>e.id===UI.searchExamId)
+    : [...DB.exams].sort((a,b)=>b.date.localeCompare(a.date));
+  for(const exam of examPool){
+    const plan = DB.seatingPlans[exam.id];
+    if(plan && plan.status==='published'){
+      const alloc = plan.allocations.find(a=>a.studentId===student.id);
+      if(alloc){ found = {exam, alloc}; break; }
+    }
+  }
+  if(!found){
+    UI.studentSearchError = UI.searchExamId
+      ? 'Seating has not been published for this student for the selected exam. Please check back closer to the exam date.'
+      : 'Seating has not been published for this student yet. Please check back closer to the exam date.';
+    render(); return;
+  }
+  UI.studentSearchResult = { student, exam: found.exam, alloc: found.alloc, hall: hallById(found.alloc.hallId), subject: subjectById(student.subjectId) };
+  render();
+}
+function renderSeatResultCard(r){
+  const {student, exam, alloc, hall, subject} = r;
+  return `
+  <div class="result-card">
+    <div class="result-head">
+      <div class="rname">${esc(student.name)}</div>
+      <div class="rroll">${esc(student.rollNumber)}</div>
+    </div>
+    <div class="result-body">
+      <div class="result-grid">
+        <div><div class="ri-label">Exam</div><div class="ri-val">${esc(exam.name)}</div></div>
+        <div><div class="ri-label">Subject</div><div class="ri-val">${esc(subject?subject.name:'—')}</div></div>
+        <div><div class="ri-label">Date</div><div class="ri-val">${fmtDate(exam.date)}</div></div>
+        <div><div class="ri-label">Time</div><div class="ri-val">${fmtTime(exam.startTime)} – ${fmtTime(exam.endTime)}</div></div>
+        <div><div class="ri-label">Building</div><div class="ri-val">${esc(hall.building)}</div></div>
+        <div><div class="ri-label">Floor</div><div class="ri-val">${ordinal(hall.floor)} Floor</div></div>
+        <div><div class="ri-label">Hall</div><div class="ri-val">${esc(hall.name)}</div></div>
+        <div><div class="ri-label">Row</div><div class="ri-val">${esc(alloc.rowLabel)}</div></div>
+      </div>
+      <div class="ri-label" style="margin-bottom:6px;">Seat Number</div>
+      <div class="seatnum-badge">◫ Seat ${esc(alloc.seatNumber)}</div>
+      <div class="minimap">
+        <div class="minimap-row">
+          <span>Building</span>
+          <div class="minimap-bldg">
+            ${['1','2','3','4'].map(f=>`<div class="minimap-floor ${Number(f)===hall.floor?'active':''}">F${f}</div>`).join('')}
+          </div>
+          <span style="margin-left:auto;">${esc(hall.building)}</span>
+        </div>
+        <div class="minimap-row" style="margin-bottom:0;">
+          <span>Hall ${esc(hall.name)} — Row ${esc(alloc.rowLabel)}, Seat ${esc(alloc.colNumber)} of ${hall.cols}</span>
+        </div>
+      </div>
+    </div>
+    <div class="result-actions">
+      <button class="btn btn-indigo" style="flex:1;" onclick="printSeatSlip('${student.id}')">🖶 Print Seat Slip</button>
+    </div>
+  </div>`;
+}
+function ordinal(n){ n=Number(n); const s=["th","st","nd","rd"]; const v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+function printSeatSlip(studentId){
+  const r = UI.studentSearchResult;
+  if(!r) return;
+  const {student, exam, alloc, hall, subject} = r;
+  doPrint(`
+    <div style="font-family:sans-serif; max-width:480px;">
+      <h2 style="margin-bottom:2px;">Exam Seat Slip</h2>
+      <div style="color:#555; margin-bottom:16px;">Hallmark Exam Seating System</div>
+      <table style="width:100%; border-collapse:collapse; font-size:14px;">
+        <tr><td style="padding:6px 0;"><b>Name</b></td><td>${esc(student.name)}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Roll Number</b></td><td>${esc(student.rollNumber)}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Exam</b></td><td>${esc(exam.name)}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Subject</b></td><td>${esc(subject?subject.name:'')}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Date</b></td><td>${fmtDate(exam.date)}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Time</b></td><td>${fmtTime(exam.startTime)} – ${fmtTime(exam.endTime)}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Building</b></td><td>${esc(hall.building)}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Floor</b></td><td>${ordinal(hall.floor)} Floor</td></tr>
+        <tr><td style="padding:6px 0;"><b>Hall</b></td><td>${esc(hall.name)}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Row</b></td><td>${esc(alloc.rowLabel)}</td></tr>
+        <tr><td style="padding:6px 0;"><b>Seat Number</b></td><td>${esc(alloc.seatNumber)}</td></tr>
+      </table>
+    </div>`);
+}
+
+/* ---------------- INVIGILATOR QUICK HALL LOOKUP ---------------- */
+function renderInvigilatorSearch(){
+  const r = UI.invigSearchResult;
+  return `
+  <div class="container">
+    <div class="pub-nav">
+      <div class="brand" onclick="go('landing')"><div class="brand-mark"></div>Hallmark</div>
+      <div class="pub-links"><button class="btn" onclick="go('landing')">← Home</button></div>
+    </div>
+  </div>
+  <div class="container page-wrap">
+    <div style="text-align:center; margin-bottom:28px;">
+      <h1 class="display" style="font-size:30px; margin:0 0 6px;">Find My Hall</h1>
+      <p style="color:var(--muted); margin:0;">Enter your Employee ID to see the hall allocated to you and mark attendance.</p>
+    </div>
+    <div class="search-card">
+      <div class="field">
+        <label>Enter your Employee ID</label>
+        <div class="roll-input-row">
+          <input type="text" id="empSearchInput" placeholder="e.g. EMP1001" class="mono" value="${esc(UI.lastEmpQuery||'')}" onkeydown="if(event.key==='Enter') doInvigilatorSearch()">
+          <button class="btn btn-indigo" onclick="doInvigilatorSearch()">Find My Hall</button>
+        </div>
+        ${UI.invigSearchError?`<div class="err" style="margin-top:8px;">${esc(UI.invigSearchError)}</div>`:''}
+      </div>
+    </div>
+    ${r ? renderInvigHallResult(r) : ''}
+  </div>`;
+}
+function doInvigilatorSearch(){
+  const input = document.getElementById('empSearchInput');
+  const val = input.value.trim();
+  UI.lastEmpQuery = val;
+  UI.invigSearchError = null; UI.invigSearchResult = null;
+  if(!val){ UI.invigSearchError = 'Employee ID cannot be empty.'; render(); return; }
+  const inv = DB.invigilators.find(i=>i.employeeId.toLowerCase()===val.toLowerCase());
+  if(!inv){ UI.invigSearchError = 'No invigilator found with that Employee ID.'; render(); return; }
+  const assignments = DB.invigilatorAssignments.filter(a=>a.invigilatorId===inv.id);
+  if(assignments.length===0){ UI.invigSearchError = 'No hall has been assigned to you yet. Please check back closer to the exam date.'; render(); return; }
+  UI.invigSearchResult = { invigilator: inv, assignments };
+  render();
+}
+function renderInvigHallResult(r){
+  const {invigilator, assignments} = r;
+  return `
+  <div class="result-card">
+    <div class="result-head">
+      <div class="rname">${esc(invigilator.name)}</div>
+      <div class="rroll">${esc(invigilator.employeeId)} · ${esc(invigilator.department)}</div>
+    </div>
+    <div class="result-body">
+      <div class="ri-label" style="margin-bottom:10px;">Hall${assignments.length>1?'s':''} Allocated To You</div>
+      ${assignments.map(a=>{
+        const exam = examById(a.examId), hall = hallById(a.hallId);
+        const plan = DB.seatingPlans[a.examId];
+        const count = plan ? plan.allocations.filter(x=>x.hallId===a.hallId).length : 0;
+        return `<div class="ih-card">
+          <div class="ih-info">
+            <h4>Hall ${esc(hall.name)}</h4>
+            <div class="ih-meta">
+              <span>Exam: ${esc(exam.name)}</span>
+              <span>Date: ${fmtDate(exam.date)}</span>
+              <span>Time: ${fmtTime(exam.startTime)}–${fmtTime(exam.endTime)}</span>
+              <span>Students: ${count}</span>
+            </div>
+          </div>
+          <button class="btn btn-indigo" onclick="openInvigHallFromSearch('${invigilator.id}','${a.examId}','${a.hallId}')">Open Hall &amp; Mark Attendance →</button>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+function openInvigHallFromSearch(invigilatorId, examId, hallId){
+  SESSION.role = 'invigilator'; SESSION.invigilatorId = invigilatorId;
+  UI.view = 'invigilator'; UI.invigTab = 'halls';
+  openHall(examId, hallId);
+}
+
+/* ---------------- LOGIN ---------------- */
+function renderLogin(kind){
+  const isAdmin = kind==='admin';
+  return `
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="brand" onclick="go('landing')"><div class="brand-mark"></div>Hallmark</div>
+      <p class="sub">${isAdmin?'Admin / Exam Controller Login':'Invigilator Login'}</p>
+      ${isAdmin ? `
+        <div class="field"><label>Email</label><input type="text" id="loginUser" value="controller@college.edu"></div>
+        <div class="field"><label>Password</label><input type="password" id="loginPass" value="admin123"></div>
+        <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="doAdminLogin()">Login</button>
+        <div class="demo-note">Demo credentials are pre-filled. Any password works for this preview build.</div>
+      ` : `
+        <div class="field">
+          <label>Select your name</label>
+          <select id="loginInvig">
+            ${DB.invigilators.map(i=>`<option value="${i.id}">${esc(i.name)} — ${esc(i.employeeId)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Password</label><input type="password" id="loginPass2" value="invig123"></div>
+        <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="doInvigLogin()">Login</button>
+        <div class="demo-note">Demo build — pick your name from the list and log in with any password.</div>
+      `}
+      <div style="text-align:center; margin-top:16px;"><a href="#" onclick="go('landing');return false;" style="font-size:13px; color:var(--muted);">← Back to home</a></div>
+    </div>
+  </div>`;
+}
+function doAdminLogin(){
+  const pass = document.getElementById('loginPass').value;
+  if(!pass){ toast('Password is required.','err'); return; }
+  SESSION.role = 'admin';
+  UI.view = 'admin'; UI.adminTab='dashboard';
+  render();
+  toast('Welcome back, Controller.');
+}
+function doInvigLogin(){
+  const id = document.getElementById('loginInvig').value;
+  const pass = document.getElementById('loginPass2').value;
+  if(!pass){ toast('Password is required.','err'); return; }
+  SESSION.role = 'invigilator'; SESSION.invigilatorId = id;
+  UI.view = 'invigilator'; UI.invigTab='dashboard';
+  render();
+  toast('Logged in as ' + invById(id).name);
+}
+function logout(){ SESSION = {role:null, invigilatorId:null}; UI.view='landing'; render(); }
+
+/* ---------------- SHELL (admin + invigilator) ---------------- */
+function renderShell(role){
+  const nav = role==='admin' ? [
+    ['dashboard','◫','Dashboard'],['exams','▤','Exams'],['students','☺','Students'],['subjects','✎','Subjects'],
+    ['halls','⌂','Halls'],['seating','⛶','Seating Plans'],['invigilators','☰','Invigilators'],
+    ['attendance','✓','Attendance'],['reports','⤓','Reports'],['settings','⚙','Settings'],
+  ] : [
+    ['dashboard','◫','Dashboard'],['halls','⌂','My Halls'],['profile','☺','Profile'],
+  ];
+  const activeTab = role==='admin'?UI.adminTab:UI.invigTab;
+  const roleLabel = role==='admin' ? 'Exam Controller' : 'Invigilator';
+  const roleName = role==='admin' ? 'Admin' : (invById(SESSION.invigilatorId)?.name || '');
+  return `
+  <div class="app-shell">
+    <div class="sidebar ${UI.sidebarOpen?'open':''}" id="sidebarEl">
+      <div class="brand" onclick="go('landing')"><div class="brand-mark"></div>Hallmark</div>
+      <div class="side-nav">
+        ${nav.map(([key,ic,label])=>`<div class="side-link ${activeTab===key?'active':''}" onclick="setTab('${role}','${key}')"><span class="side-ic">${ic}</span>${label}</div>`).join('')}
+      </div>
+      <div class="side-foot">
+        <div class="side-role">${roleLabel}</div>
+        <div style="font-weight:700; margin-bottom:10px;">${esc(roleName)}</div>
+        <button class="btn btn-sm" style="width:100%;" onclick="logout()">Log out</button>
+      </div>
+    </div>
+    <div class="main-col">
+      <div class="topbar">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div class="brand" style="font-size:16px;" onclick="go('landing')"><div class="brand-mark" style="width:24px;height:24px;"></div>Hallmark</div>
+        <div style="width:38px;"></div>
+      </div>
+      <div class="container page-wrap">
+        ${role==='admin' ? renderAdminTab(activeTab) : renderInvigTab(activeTab)}
+      </div>
+    </div>
+  </div>`;
+}
+function toggleSidebar(){ UI.sidebarOpen = !UI.sidebarOpen; document.getElementById('sidebarEl').classList.toggle('open'); }
+function setTab(role, key){
+  if(role==='admin') UI.adminTab = key; else UI.invigTab = key;
+  UI.activeHallId = null;
+  render();
+}
+function go(view){ UI.view = view; UI.studentSearchResult=null; UI.studentSearchError=null; UI.searchExamId=null; render(); }
+
+/* ================= ADMIN TABS ================= */
+function renderAdminTab(tab){
+  switch(tab){
+    case 'dashboard': return adminDashboard();
+    case 'exams': return adminExams();
+    case 'students': return adminStudents();
+    case 'subjects': return adminSubjects();
+    case 'halls': return adminHalls();
+    case 'seating': return adminSeating();
+    case 'invigilators': return adminInvigilators();
+    case 'attendance': return adminAttendance();
+    case 'reports': return adminReports();
+    case 'settings': return adminSettings();
+    default: return '';
+  }
+}
+
+function adminDashboard(){
+  const totalStudents = DB.students.length;
+  const totalExams = DB.exams.length;
+  const totalHalls = DB.halls.length;
+  const totalCapacity = DB.halls.reduce((s,h)=>s+h.rows*h.cols,0);
+  let allocated = 0;
+  Object.values(DB.seatingPlans).forEach(p=>allocated+=p.allocations.length);
+  const available = Math.max(totalCapacity*DB.exams.length - allocated, 0);
+  const recent = [...DB.exams].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  return `
+  <div class="page-head"><div><h1>Dashboard</h1><p>Overview of exams, halls and allocations. Click any card or chart bar to jump straight in.</p></div></div>
+  <div class="stat-grid">
+    ${statCard(totalStudents,'Total Students',"UI.adminTab='students'; render();")}
+    ${statCard(totalExams,'Total Exams',"UI.adminTab='exams'; render();")}
+    ${statCard(totalHalls,'Total Halls',"UI.adminTab='halls'; render();")}
+    ${statCard(allocated,'Allocated Seats',"UI.adminTab='seating'; render();")}
+    ${statCard(available,'Available Seats',"UI.adminTab='halls'; render();")}
+    ${statCard(DB.invigilators.length,'Invigilators',"UI.adminTab='invigilators'; render();")}
+  </div>
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-head"><h3>Hall Occupancy — All Exams</h3></div>
+      <div class="panel-body" style="padding-top:16px;">${hallOccupancyChart()}</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Students by Subject</h3></div>
+      <div class="panel-body" style="padding-top:16px;">${subjectDistributionChart()}</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h3>Recent Exams</h3><button class="btn btn-sm btn-indigo" onclick="openModal('addExam')">+ New Exam</button></div>
+    <div class="panel-body">
+      ${recent.length===0 ? emptyState('▤','No exams created yet.','Create Exam',"openModal('addExam')") : `
+      <div class="table-scroll"><table class="responsive-cards"><thead><tr><th>Exam</th><th>Date</th><th>Students</th><th>Halls Used</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        ${recent.map(e=>{
+          const plan = DB.seatingPlans[e.id];
+          const hallsUsed = plan ? new Set(plan.allocations.map(a=>a.hallId)).size : 0;
+          return `<tr>
+            <td data-label="Exam"><b>${esc(e.name)}</b></td>
+            <td data-label="Date">${fmtDate(e.date)}</td>
+            <td data-label="Students">${DB.students.length}</td>
+            <td data-label="Halls Used">${hallsUsed}</td>
+            <td data-label="Status">${statusBadge(e.status)}</td>
+            <td data-label="Action"><button class="btn btn-sm" onclick="goSeatingFor('${e.id}')">Open</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody></table></div>`}
+    </div>
+  </div>`;
+}
+function hallOccupancyChart(){
+  if(DB.halls.length===0) return `<div class="hint">No halls added yet.</div>`;
+  const rows = DB.halls.map(h=>{
+    const cap = h.rows*h.cols;
+    let occ = 0;
+    Object.values(DB.seatingPlans).forEach(p=>{ occ += p.allocations.filter(a=>a.hallId===h.id).length; });
+    const pct = cap>0 ? Math.min(100, Math.round((occ/cap)*100)) : 0;
+    const color = pct>=90 ? 'var(--red)' : pct>=60 ? 'var(--amber)' : 'var(--indigo)';
+    return `<div class="chart-bar-row" onclick="UI.adminTab='seating'; render();" title="${esc(h.name)} — ${occ} of ${cap} seats used across all exams">
+      <div class="chart-bar-label">${esc(h.name)}</div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${pct}%; background:${color};"></div></div>
+      <div class="chart-bar-val mono">${occ}/${cap}</div>
+    </div>`;
+  }).join('');
+  return rows;
+}
+function subjectDistributionChart(){
+  if(DB.subjects.length===0) return `<div class="hint">No subjects added yet.</div>`;
+  const counts = DB.subjects.map(s=>({s, n: DB.students.filter(st=>st.subjectId===s.id).length}));
+  const total = counts.reduce((a,c)=>a+c.n,0) || 1;
+  let cursor = 0;
+  const segs = counts.map(c=>{
+    const frac = c.n/total, start = cursor, len = frac*100; cursor += len;
+    const dash = `${len} ${100-len}`;
+    return {c, seg:`<circle class="donut-seg" cx="21" cy="21" r="15.9" fill="transparent" stroke="${subjectColor(c.s.id)}" stroke-width="6" stroke-dasharray="${dash}" stroke-dashoffset="${25-start}"><title>${esc(c.s.code)}: ${c.n} students</title></circle>`};
+  });
+  const legend = counts.map(c=>`<div class="donut-legend-item"><span class="leg-dot" style="background:${subjectColor(c.s.id)}"></span>${esc(c.s.code)} <span class="mono" style="color:var(--muted);">(${c.n})</span></div>`).join('');
+  return `
+  <div class="donut-wrap">
+    <svg width="140" height="140" viewBox="0 0 42 42" style="flex-shrink:0;">
+      <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="var(--parchment)" stroke-width="6"></circle>
+      ${segs.map(x=>x.seg).join('')}
+      <text x="21" y="23" text-anchor="middle" font-size="6" font-weight="700" fill="var(--ink)">${total}</text>
+    </svg>
+    <div class="donut-legend">${legend}</div>
+  </div>`;
+}
+function statCard(v,l,onclickJs){ return `<div class="stat-card ${onclickJs?'clickable':''}" ${onclickJs?`onclick="${onclickJs}"`:''}><div class="sv mono">${v}</div><div class="sl">${l}</div></div>`; }
+function statusBadge(s){ return `<span class="badge badge-${s}">${s}</span>`; }
+function emptyState(icon,title,btnLabel,onclickJs){
+  return `<div class="empty-state"><div class="ei">${icon}</div><h4>${title}</h4>${btnLabel?`<button class="btn btn-indigo" onclick="${onclickJs}">${btnLabel}</button>`:''}</div>`;
+}
+function goSeatingFor(examId){ UI.adminTab='seating'; UI.activeExamId=examId; UI.selectedSeat=null; render(); }
+
+/* ---- Exams ---- */
+function adminExams(){
+  return `
+  <div class="page-head"><div><h1>Exams</h1><p>Create and manage examinations.</p></div>
+    <button class="btn btn-indigo" onclick="openModal('addExam')">+ Create Exam</button></div>
+  <div class="panel"><div class="panel-body" style="padding-top:22px;">
+    ${DB.exams.length===0 ? emptyState('▤','No exams created yet.','Create Exam',"openModal('addExam')") : `
+    <div class="table-scroll"><table class="responsive-cards"><thead><tr><th>Exam Name</th><th>Date</th><th>Time</th><th>Semester</th><th>Year</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      ${DB.exams.map(e=>`<tr>
+        <td data-label="Exam Name"><b>${esc(e.name)}</b></td>
+        <td data-label="Date">${fmtDate(e.date)}</td>
+        <td data-label="Time">${fmtTime(e.startTime)}–${fmtTime(e.endTime)}</td>
+        <td data-label="Semester">${esc(e.semester)}</td>
+        <td data-label="Year">${esc(e.academicYear)}</td>
+        <td data-label="Status">${statusBadge(e.status)}</td>
+        <td data-label="Actions">
+          <button class="icon-btn" title="Edit" onclick="openModal('editExam','${e.id}')">✎</button>
+          <button class="icon-btn" title="Seating" onclick="goSeatingFor('${e.id}')">⛶</button>
+          <button class="icon-btn" title="Delete" onclick="deleteExam('${e.id}')">✕</button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table></div>`}
+  </div></div>`;
+}
+function deleteExam(id){
+  confirmDialog('Delete this exam?','This will remove the exam, its seating plan and attendance records.', async ()=>{
+    DB.exams = DB.exams.filter(e=>e.id!==id);
+    delete DB.seatingPlans[id];
+    DB.invigilatorAssignments = DB.invigilatorAssignments.filter(a=>a.examId!==id);
+    await saveDB(); closeModal(); render(); toast('Exam deleted.');
+  });
+}
+function examFormBody(e){
+  e = e || {name:'',date:'',startTime:'09:00',endTime:'12:00',semester:'',academicYear:'2025–2026',status:'draft'};
+  return `
+    <div class="field"><label>Exam Name</label><input id="f_name" value="${esc(e.name)}" placeholder="End Semester Examination"></div>
+    <div class="form-row2">
+      <div class="field"><label>Exam Date</label><input type="date" id="f_date" value="${esc(e.date)}"></div>
+      <div class="field"><label>Semester</label><input id="f_sem" value="${esc(e.semester)}" placeholder="IV"></div>
+    </div>
+    <div class="form-row2">
+      <div class="field"><label>Start Time</label><input type="time" id="f_start" value="${esc(e.startTime)}"></div>
+      <div class="field"><label>End Time</label><input type="time" id="f_end" value="${esc(e.endTime)}"></div>
+    </div>
+    <div class="form-row2">
+      <div class="field"><label>Academic Year</label><input id="f_year" value="${esc(e.academicYear)}" placeholder="2025–2026"></div>
+      <div class="field"><label>Status</label>
+        <select id="f_status">
+          ${['draft','generated','published'].map(s=>`<option value="${s}" ${e.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+    </div>`;
+}
+async function saveExam(editId){
+  const name = document.getElementById('f_name').value.trim();
+  const date = document.getElementById('f_date').value;
+  const start = document.getElementById('f_start').value;
+  const end = document.getElementById('f_end').value;
+  const sem = document.getElementById('f_sem').value.trim();
+  const year = document.getElementById('f_year').value.trim();
+  const status = document.getElementById('f_status').value;
+  if(!name){ toast('Exam name is required.','err'); return; }
+  if(!date){ toast('Exam date is required.','err'); return; }
+  if(editId){
+    const ex = examById(editId);
+    Object.assign(ex, {name,date,startTime:start,endTime:end,semester:sem,academicYear:year,status});
+    toast('Exam updated.');
+  } else {
+    DB.exams.push({id:uid('exam'),name,date,startTime:start,endTime:end,semester:sem,academicYear:year,status});
+    toast('Exam created.');
+  }
+  await saveDB(); closeModal(); render();
+}
+
+/* ---- Students ---- */
+function adminStudents(){
+  const q = (UI.filters.studentQuery||'').toLowerCase();
+  const subFilter = UI.filters.studentSubject||'';
+  let list = DB.students.filter(s=>{
+    const matchQ = !q || s.name.toLowerCase().includes(q) || s.rollNumber.toLowerCase().includes(q);
+    const matchSub = !subFilter || s.subjectId===subFilter;
+    return matchQ && matchSub;
+  });
+  return `
+  <div class="page-head"><div><h1>Students</h1><p>Manage the student roster used for allocation.</p></div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn" onclick="openModal('uploadCsv')">⤒ Upload CSV</button>
+      <button class="btn btn-indigo" onclick="openModal('addStudent')">+ Add Student</button>
+    </div></div>
+  <div class="panel"><div class="panel-body" style="padding-top:22px;">
+    <div class="toolbar">
+      <input type="text" placeholder="Search name or roll number" value="${esc(UI.filters.studentQuery||'')}" oninput="UI.filters.studentQuery=this.value; renderStudentsTable();">
+      <select onchange="UI.filters.studentSubject=this.value; renderStudentsTable();">
+        <option value="">All subjects</option>
+        ${DB.subjects.map(s=>`<option value="${s.id}" ${subFilter===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}
+      </select>
+      <div class="spacer"></div>
+      <span style="font-size:12.5px; color:var(--muted);">${list.length} of ${DB.students.length} students</span>
+    </div>
+    <div id="studentsTableWrap">${studentsTableHtml(list)}</div>
+  </div></div>`;
+}
+function studentsTableHtml(list){
+  if(DB.students.length===0) return emptyState('☺','No students uploaded yet.','Upload Student List',"openModal('uploadCsv')");
+  if(list.length===0) return `<div class="empty-state"><div class="ei">⌕</div><h4>No matches</h4><p>Try a different search or filter.</p></div>`;
+  return `<div class="table-scroll"><table class="responsive-cards"><thead><tr><th>Roll No</th><th>Name</th><th>Dept</th><th>Year</th><th>Sec</th><th>Subject</th><th>Actions</th></tr></thead><tbody>
+    ${list.map(s=>`<tr>
+      <td data-label="Roll No" class="mono">${esc(s.rollNumber)}</td>
+      <td data-label="Name"><b>${esc(s.name)}</b></td>
+      <td data-label="Dept">${esc(s.department)}</td>
+      <td data-label="Year">${esc(s.year)}</td>
+      <td data-label="Sec">${esc(s.section)}</td>
+      <td data-label="Subject">${esc(subjectById(s.subjectId)?.name||'—')}</td>
+      <td data-label="Actions">
+        <button class="icon-btn" title="Edit" onclick="openModal('editStudent','${s.id}')">✎</button>
+        <button class="icon-btn" title="Delete" onclick="deleteStudent('${s.id}')">✕</button>
+      </td>
+    </tr>`).join('')}
+  </tbody></table></div>`;
+}
+function renderStudentsTable(){
+  const q = (UI.filters.studentQuery||'').toLowerCase();
+  const subFilter = UI.filters.studentSubject||'';
+  let list = DB.students.filter(s=>{
+    const matchQ = !q || s.name.toLowerCase().includes(q) || s.rollNumber.toLowerCase().includes(q);
+    const matchSub = !subFilter || s.subjectId===subFilter;
+    return matchQ && matchSub;
+  });
+  document.getElementById('studentsTableWrap').innerHTML = studentsTableHtml(list);
+}
+function deleteStudent(id){
+  confirmDialog('Delete this student?','This removes them from the roster and any seating plans.', async ()=>{
+    DB.students = DB.students.filter(s=>s.id!==id);
+    Object.values(DB.seatingPlans).forEach(p=>p.allocations = p.allocations.filter(a=>a.studentId!==id));
+    await saveDB(); closeModal(); render(); toast('Student removed.');
+  });
+}
+function studentFormBody(s){
+  s = s || {rollNumber:'',name:'',department:'',year:1,section:'A',subjectId:DB.subjects[0]?.id||''};
+  return `
+    <div class="form-row2">
+      <div class="field"><label>Roll Number</label><input id="f_roll" class="mono" value="${esc(s.rollNumber)}" placeholder="23CSE101"></div>
+      <div class="field"><label>Name</label><input id="f_sname" value="${esc(s.name)}" placeholder="Arun Kumar"></div>
+    </div>
+    <div class="form-row2">
+      <div class="field"><label>Department</label><input id="f_dept" value="${esc(s.department)}" placeholder="CSE"></div>
+      <div class="field"><label>Year</label><input id="f_syear" type="number" min="1" max="5" value="${esc(s.year)}"></div>
+    </div>
+    <div class="form-row2">
+      <div class="field"><label>Section</label><input id="f_sec" value="${esc(s.section)}" placeholder="A"></div>
+      <div class="field"><label>Subject</label>
+        <select id="f_subj">${DB.subjects.map(sub=>`<option value="${sub.id}" ${s.subjectId===sub.id?'selected':''}>${esc(sub.name)}</option>`).join('')}</select>
+      </div>
+    </div>`;
+}
+async function saveStudent(editId){
+  const roll = document.getElementById('f_roll').value.trim();
+  const name = document.getElementById('f_sname').value.trim();
+  const dept = document.getElementById('f_dept').value.trim();
+  const year = document.getElementById('f_syear').value;
+  const sec = document.getElementById('f_sec').value.trim();
+  const subj = document.getElementById('f_subj').value;
+  if(!roll){ toast('Roll number cannot be empty.','err'); return; }
+  if(!name){ toast('Student name is required.','err'); return; }
+  const dupe = DB.students.find(s=>s.rollNumber.toLowerCase()===roll.toLowerCase() && s.id!==editId);
+  if(dupe){ toast('A student with this roll number already exists.','err'); return; }
+  if(editId){
+    Object.assign(studentById(editId), {rollNumber:roll,name,department:dept,year,section:sec,subjectId:subj});
+    toast('Student updated.');
+  } else {
+    DB.students.push({id:uid('stu'),rollNumber:roll,name,department:dept,year,section:sec,subjectId:subj});
+    toast('Student added.');
+  }
+  await saveDB(); closeModal(); render();
+}
+async function handleCsvUpload(input){
+  const file = input.files[0];
+  if(!file) return;
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).filter(l=>l.trim().length>0);
+  let added=0, skipped=0;
+  const startIdx = lines[0].toLowerCase().includes('roll_number') ? 1 : 0;
+  for(let i=startIdx;i<lines.length;i++){
+    const parts = lines[i].split(',').map(p=>p.trim());
+    if(parts.length<7){ skipped++; continue; }
+    const [student_id, roll, name, dept, year, section, subjectName] = parts;
+    let subj = DB.subjects.find(s=>s.name.toLowerCase()===subjectName.toLowerCase());
+    if(!subj){ subj = {id:uid('sub'), code:subjectName.slice(0,6).toUpperCase(), name:subjectName}; DB.subjects.push(subj); }
+    if(DB.students.find(s=>s.rollNumber.toLowerCase()===roll.toLowerCase())){ skipped++; continue; }
+    DB.students.push({id:uid('stu'), rollNumber:roll, name, department:dept, year, section, subjectId:subj.id});
+    added++;
+  }
+  await saveDB();
+  closeModal(); render();
+  toast(`${added} student(s) imported${skipped?`, ${skipped} skipped`:''}.`, added?'ok':'err');
+}
+
+/* ---- Subjects ---- */
+function adminSubjects(){
+  return `
+  <div class="page-head"><div><h1>Subjects</h1><p>Subjects are used to keep same-paper students apart when seating.</p></div>
+    <button class="btn btn-indigo" onclick="openModal('addSubject')">+ Add Subject</button></div>
+  <div class="panel"><div class="panel-body" style="padding-top:22px;">
+    ${DB.subjects.length===0 ? emptyState('✎','No subjects added yet.','Add Subject',"openModal('addSubject')") : `
+    <div class="table-scroll"><table class="responsive-cards"><thead><tr><th>Code</th><th>Subject Name</th><th>Students</th><th>Actions</th></tr></thead><tbody>
+      ${DB.subjects.map(s=>`<tr>
+        <td data-label="Code" class="mono"><span class="leg-dot" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${subjectColor(s.id)};margin-right:8px;"></span>${esc(s.code)}</td>
+        <td data-label="Subject Name"><b>${esc(s.name)}</b></td>
+        <td data-label="Students">${DB.students.filter(st=>st.subjectId===s.id).length}</td>
+        <td data-label="Actions">
+          <button class="icon-btn" title="Edit" onclick="openModal('editSubject','${s.id}')">✎</button>
+          <button class="icon-btn" title="Delete" onclick="deleteSubject('${s.id}')">✕</button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table></div>`}
+  </div></div>`;
+}
+function deleteSubject(id){
+  if(DB.students.some(s=>s.subjectId===id)){ toast('Cannot delete a subject that has students assigned.','err'); return; }
+  confirmDialog('Delete this subject?','', async ()=>{
+    DB.subjects = DB.subjects.filter(s=>s.id!==id);
+    await saveDB(); closeModal(); render(); toast('Subject deleted.');
+  });
+}
+function subjectFormBody(s){
+  s = s||{code:'',name:''};
+  return `
+    <div class="field"><label>Subject Code</label><input id="f_scode" class="mono" value="${esc(s.code)}" placeholder="CS201"></div>
+    <div class="field"><label>Subject Name</label><input id="f_sname2" value="${esc(s.name)}" placeholder="Data Structures"></div>`;
+}
+async function saveSubject(editId){
+  const code = document.getElementById('f_scode').value.trim();
+  const name = document.getElementById('f_sname2').value.trim();
+  if(!code || !name){ toast('Both fields are required.','err'); return; }
+  if(editId){ Object.assign(subjectById(editId), {code,name}); toast('Subject updated.'); }
+  else { DB.subjects.push({id:uid('sub'),code,name}); toast('Subject added.'); }
+  await saveDB(); closeModal(); render();
+}
+
+/* ---- Halls ---- */
+function adminHalls(){
+  return `
+  <div class="page-head"><div><h1>Halls</h1><p>Configure examination halls, rows and columns.</p></div>
+    <button class="btn btn-indigo" onclick="openModal('addHall')">+ Add Hall</button></div>
+  ${DB.halls.length===0 ? emptyState('⌂','No halls configured yet.','Add Hall',"openModal('addHall')") : `
+  <div class="card-grid">
+    ${DB.halls.map(h=>`
+    <div class="hall-card">
+      <div class="hc-top">
+        <div><h4>${esc(h.name)}</h4><div class="hc-loc">${esc(h.building)} · Floor ${h.floor}</div></div>
+        <div>
+          <button class="icon-btn" title="Edit" onclick="openModal('editHall','${h.id}')">✎</button>
+          <button class="icon-btn" title="Delete" onclick="deleteHall('${h.id}')">✕</button>
+        </div>
+      </div>
+      <div class="hc-stats">
+        <div><b class="mono">${h.rows}×${h.cols}</b>Grid</div>
+        <div><b class="mono">${h.rows*h.cols}</b>Capacity</div>
+        <div><b class="mono">${DB.students.length? '' : ''}${h.rows*h.cols}</b>Available</div>
+      </div>
+    </div>`).join('')}
+  </div>`}`;
+}
+function deleteHall(id){
+  confirmDialog('Delete this hall?','Any seating plans using this hall will be affected.', async ()=>{
+    DB.halls = DB.halls.filter(h=>h.id!==id);
+    await saveDB(); closeModal(); render(); toast('Hall deleted.');
+  });
+}
+function hallFormBody(h){
+  h = h||{name:'',building:'',floor:1,rows:6,cols:8};
+  return `
+    <div class="form-row2">
+      <div class="field"><label>Hall Name</label><input id="f_hname" value="${esc(h.name)}" placeholder="H-204"></div>
+      <div class="field"><label>Building</label><input id="f_hbuild" value="${esc(h.building)}" placeholder="Main Block"></div>
+    </div>
+    <div class="form-row2">
+      <div class="field"><label>Floor</label><input id="f_hfloor" type="number" min="0" value="${esc(h.floor)}"></div>
+      <div class="field"><label>&nbsp;</label><div class="hint" style="margin-top:11px;">Capacity = Rows × Columns</div></div>
+    </div>
+    <div class="form-row2">
+      <div class="field"><label>Number of Rows</label><input id="f_hrows" type="number" min="1" value="${esc(h.rows)}" oninput="updateCapPreview()"></div>
+      <div class="field"><label>Number of Columns</label><input id="f_hcols" type="number" min="1" value="${esc(h.cols)}" oninput="updateCapPreview()"></div>
+    </div>
+    <div class="ok-box" id="capPreview">Total Capacity: ${h.rows*h.cols} seats</div>`;
+}
+function updateCapPreview(){
+  const r = Number(document.getElementById('f_hrows').value)||0;
+  const c = Number(document.getElementById('f_hcols').value)||0;
+  document.getElementById('capPreview').textContent = `Total Capacity: ${r*c} seats`;
+}
+async function saveHall(editId){
+  const name = document.getElementById('f_hname').value.trim();
+  const build = document.getElementById('f_hbuild').value.trim();
+  const floor = Number(document.getElementById('f_hfloor').value);
+  const rows = Number(document.getElementById('f_hrows').value);
+  const cols = Number(document.getElementById('f_hcols').value);
+  if(!name || !build){ toast('Hall name and building are required.','err'); return; }
+  if(rows<=0 || cols<=0){ toast('Rows and columns must be greater than zero.','err'); return; }
+  if(editId){ Object.assign(hallById(editId), {name,building:build,floor,rows,cols}); toast('Hall updated.'); }
+  else { DB.halls.push({id:uid('hall'),name,building:build,floor,rows,cols}); toast('Hall added.'); }
+  await saveDB(); closeModal(); render();
+}
+
+/* ---- Seating generator ---- */
+function adminSeating(){
+  const exam = UI.activeExamId ? examById(UI.activeExamId) : null;
+  return `
+  <div class="page-head"><div><h1>Seating Plans</h1><p>Generate, preview and publish seat allocations.</p></div></div>
+  <div class="toolbar">
+    <select onchange="UI.activeExamId=this.value; UI.selectedSeat=null; render();">
+      <option value="">Choose an exam…</option>
+      ${DB.exams.map(e=>`<option value="${e.id}" ${UI.activeExamId===e.id?'selected':''}>${esc(e.name)} — ${fmtDate(e.date)}</option>`).join('')}
+    </select>
+  </div>
+  ${!exam ? emptyState('⛶','Select an exam to generate or view its seating plan.',null,'') : renderSeatingForExam(exam)}
+  `;
+}
+function renderSeatingForExam(exam){
+  const plan = DB.seatingPlans[exam.id];
+  return `
+  ${!plan ? renderGenerateForm(exam) : renderPlanPreview(exam, plan)}
+  `;
+}
+function renderGenerateForm(exam){
+  if(DB.students.length===0) return emptyState('☺','Exam must have students before generating a plan.','Upload Student List',"UI.adminTab='students'; render();");
+  const totalCap = UI.genSelectedHalls.reduce((s,id)=>{const h=hallById(id); return s+(h?h.rows*h.cols:0);},0);
+  return `
+  <div class="panel">
+    <div class="panel-head"><h3>Generate Seating Plan — ${esc(exam.name)}</h3></div>
+    <div class="panel-body" style="padding-top:16px;">
+      <div class="field"><label>Students</label><div class="hint">${DB.students.length} students will be considered for this exam.</div></div>
+      <div class="field">
+        <label>Available Halls</label>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          ${DB.halls.map(h=>`
+            <label style="display:flex; align-items:center; gap:7px; border:1.5px solid var(--line); border-radius:8px; padding:8px 12px; font-size:13.5px; cursor:pointer;">
+              <input type="checkbox" ${UI.genSelectedHalls.includes(h.id)?'checked':''} onchange="toggleGenHall('${h.id}')">
+              ${esc(h.name)} <span class="mono" style="color:var(--muted);">(${h.rows*h.cols})</span>
+            </label>`).join('')}
+        </div>
+      </div>
+      <div class="field">
+        <label>Seating Strategy — Adjacency Rules</label>
+        <div style="display:flex; gap:16px; flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;"><input type="checkbox" ${UI.genAdjacency.lr?'checked':''} onchange="UI.genAdjacency.lr=this.checked">Left / Right</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;"><input type="checkbox" ${UI.genAdjacency.fb?'checked':''} onchange="UI.genAdjacency.fb=this.checked">Front / Back</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;"><input type="checkbox" ${UI.genAdjacency.diag?'checked':''} onchange="UI.genAdjacency.diag=this.checked">Diagonal (optional)</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Anti-Cheating Controls</label>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:13.5px;">
+            <input type="checkbox" style="margin-top:2px;" ${UI.genAdjacency.shuffle?'checked':''} onchange="UI.genAdjacency.shuffle=this.checked">
+            <span><b>Shuffle roll order</b><br><span class="hint" style="margin-top:1px;">Randomises the interleave each time a plan is generated, so no one can predict who sits nearby from a roll-number list.</span></span>
+          </label>
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:13.5px;">
+            <input type="checkbox" style="margin-top:2px;" ${UI.genAdjacency.buffer?'checked':''} onchange="UI.genAdjacency.buffer=this.checked; render();">
+            <span><b>Alternate-column buffer seating</b><br><span class="hint" style="margin-top:1px;">Leaves every other column as an empty aisle seat — maximum physical distancing, roughly halves usable capacity.</span></span>
+          </label>
+        </div>
+      </div>
+      <div class="hint" style="margin-bottom:14px;">Selected capacity: <b class="mono">${totalCap}</b>${UI.genAdjacency.buffer?` (≈ <b class="mono">${Math.ceil(totalCap/2)}</b> usable with buffer seating)`:''} · Students to seat: <b class="mono">${DB.students.length}</b></div>
+      <button class="btn btn-indigo" onclick="generatePlan('${exam.id}')">⛶ Generate Plan</button>
+    </div>
+  </div>`;
+}
+function toggleGenHall(id){
+  const i = UI.genSelectedHalls.indexOf(id);
+  if(i>=0) UI.genSelectedHalls.splice(i,1); else UI.genSelectedHalls.push(id);
+  render();
+}
+
+/* ---- Seating algorithm ---- */
+function generateSeatingAllocation(students, halls, adjacency){
+  // shuffle roll order first (anti-cheating: neighbours can't be predicted from a roll-number list),
+  // then round-robin interleave by subject so consecutive seats rarely share a paper
+  const pool = adjacency.shuffle ? shuffleArray(students) : students.slice();
+  const bySubject = {};
+  pool.forEach(s=>{ (bySubject[s.subjectId] = bySubject[s.subjectId]||[]).push(s); });
+  const subjectIds = Object.keys(bySubject);
+  const queue = [];
+  let remaining = pool.length;
+  const pointers = {}; subjectIds.forEach(id=>pointers[id]=0);
+  while(remaining>0){
+    for(const sid of subjectIds){
+      const arr = bySubject[sid];
+      if(pointers[sid] < arr.length){ queue.push(arr[pointers[sid]]); pointers[sid]++; remaining--; }
+    }
+  }
+  // build seat list across halls in row-major order. When "buffer" is enabled every other
+  // column is left as a physical aisle/buffer seat — never assigned — for extra distancing.
+  const seats = []; // {hallId, row, col, rowLabel, seatNumber, blocked}
+  halls.forEach(h=>{
+    for(let r=0;r<h.rows;r++){
+      const rowLabel = String.fromCharCode(65+(r%26)) + (r>=26?Math.floor(r/26):'');
+      for(let c=0;c<h.cols;c++){
+        const blocked = !!(adjacency.buffer && c%2===1);
+        seats.push({hallId:h.id, row:r, col:c, rowLabel, colNumber:c+1, seatNumber:(r*h.cols)+c+1, blocked});
+      }
+    }
+  });
+  const totalCapacity = seats.filter(s=>!s.blocked).length;
+  if(queue.length > totalCapacity){
+    return {error:`Not enough seats available. Required: ${queue.length} seats. Available: ${totalCapacity}${adjacency.buffer?' (buffer seating reduces usable capacity)':''}.`};
+  }
+  // assign in order, skipping blocked/buffer seats entirely
+  let qi = 0;
+  let assignment = seats.map(seat=>{
+    if(seat.blocked) return {seat, student:null};
+    if(qi < queue.length) return {seat, student:queue[qi++]};
+    return {seat, student:null};
+  });
+
+  // helper: seat index lookup by hall/row/col
+  function findIdx(hallId,row,col){ return assignment.findIndex(a=>a.seat.hallId===hallId && a.seat.row===row && a.seat.col===col); }
+  function neighborsOf(a){
+    const nb = [];
+    const {hallId,row,col} = a.seat;
+    if(adjacency.lr){ nb.push(findIdx(hallId,row,col-1)); nb.push(findIdx(hallId,row,col+1)); }
+    if(adjacency.fb){ nb.push(findIdx(hallId,row-1,col)); nb.push(findIdx(hallId,row+1,col)); }
+    if(adjacency.diag){ nb.push(findIdx(hallId,row-1,col-1)); nb.push(findIdx(hallId,row-1,col+1)); nb.push(findIdx(hallId,row+1,col-1)); nb.push(findIdx(hallId,row+1,col+1)); }
+    return nb.filter(i=>i>=0);
+  }
+  function conflictsAt(idx){
+    const a = assignment[idx];
+    if(!a.student) return 0;
+    return neighborsOf(a).filter(ni=>assignment[ni].student && assignment[ni].student.subjectId===a.student.subjectId).length;
+  }
+  // local repair pass: for each conflicting seat, try swapping with a later seat that resolves it
+  for(let i=0;i<assignment.length;i++){
+    if(conflictsAt(i)===0) continue;
+    let resolved = false;
+    for(let j=i+1;j<assignment.length;j++){
+      if(!assignment[j].student) continue;
+      // try swap
+      const tmp = assignment[i].student;
+      assignment[i].student = assignment[j].student;
+      assignment[j].student = tmp;
+      if(conflictsAt(i)===0 && conflictsAt(j)===0){ resolved = true; break; }
+      // revert
+      assignment[j].student = assignment[i].student;
+      assignment[i].student = tmp;
+    }
+  }
+  const warnings = [];
+  assignment.forEach((a,i)=>{
+    const c = conflictsAt(i);
+    if(c>0){ warnings.push(`Seat ${a.seat.seatNumber} in ${hallById(a.seat.hallId).name} (Row ${a.seat.rowLabel}) sits next to a same-subject student.`); }
+  });
+  const allocations = assignment.filter(a=>a.student).map(a=>({
+    studentId:a.student.id, hallId:a.seat.hallId, row:a.seat.row, col:a.seat.col,
+    rowLabel:a.seat.rowLabel, colNumber:a.seat.colNumber, seatNumber:a.seat.seatNumber,
+  }));
+  const blocked = seats.filter(s=>s.blocked).map(s=>({hallId:s.hallId, row:s.row, col:s.col}));
+  return {allocations, warnings, blocked};
+}
+async function generatePlan(examId){
+  if(UI.genSelectedHalls.length===0){ toast('Select at least one hall.','err'); return; }
+  const halls = UI.genSelectedHalls.map(hallById);
+  const result = generateSeatingAllocation(DB.students, halls, UI.genAdjacency);
+  if(result.error){ toast(result.error,'err'); return; }
+  DB.seatingPlans[examId] = {status:'draft', allocations:result.allocations, warnings:result.warnings, blocked:result.blocked||[], halls:UI.genSelectedHalls.slice(), adjacency:{...UI.genAdjacency}};
+  examById(examId).status = 'generated';
+  await saveDB(); render();
+  toast(result.warnings.length ? `Plan generated with ${result.warnings.length} warning(s).` : 'Seating plan generated.', result.warnings.length?'err':'ok');
+}
+function renderPlanPreview(exam, plan){
+  const halls = plan.halls.map(hallById).filter(Boolean);
+  const activeHall = UI.previewHallId && halls.find(h=>h.id===UI.previewHallId) ? UI.previewHallId : (halls[0]?halls[0].id:null);
+  UI.previewHallId = activeHall;
+  const hall = hallById(activeHall);
+  return `
+  <div class="panel">
+    <div class="panel-head">
+      <h3>${esc(exam.name)} — Seating Plan ${statusBadge(exam.status)}</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="regeneratePlan('${exam.id}')">↻ Regenerate</button>
+        ${exam.status!=='published' ? `<button class="btn btn-sm btn-indigo" onclick="publishPlan('${exam.id}')">Publish Plan</button>` : ''}
+        <button class="btn btn-sm" onclick="printHallPlan('${exam.id}','${activeHall||''}')">🖶 Print Hall Plan</button>
+      </div>
+    </div>
+    <div class="panel-body" style="padding-top:16px;">
+      ${plan.warnings.length ? `<div class="warn-box">⚠ ${plan.warnings.length} seat(s) could not fully satisfy the adjacency rule:<br>${plan.warnings.slice(0,4).map(w=>esc(w)).join('<br>')}${plan.warnings.length>4?`<br>+ ${plan.warnings.length-4} more…`:''}</div>` : `<div class="ok-box">✓ No adjacent same-subject seating detected.</div>`}
+      <div class="tabs">
+        ${halls.map(h=>`<div class="tab ${activeHall===h.id?'active':''}" onclick="UI.previewHallId='${h.id}'; render();">${esc(h.name)}</div>`).join('')}
+      </div>
+      ${hall ? renderHallGrid(hall, plan, {editable:true, examId:exam.id}) : ''}
+    </div>
+  </div>`;
+}
+function renderHallGrid(hall, plan, opts){
+  opts = opts || {};
+  const editable = !!opts.editable;
+  const examId = opts.examId;
+  const allocs = plan.allocations.filter(a=>a.hallId===hall.id);
+  const byPos = {}; allocs.forEach(a=>byPos[a.row+'_'+a.col]=a);
+  const blockedSet = new Set((plan.blocked||[]).filter(b=>b.hallId===hall.id).map(b=>b.row+'_'+b.col));
+  const sel = UI.selectedSeat;
+  const legend = DB.subjects.map(s=>`<div class="leg-item"><span class="leg-dot" style="background:${subjectColor(s.id)}"></span>${esc(s.code)}</div>`)
+    .concat(blockedSet.size ? [`<div class="leg-item"><span class="leg-dot" style="background:#DCD8C8;"></span>Buffer / aisle seat</div>`] : []).join('');
+  let gridStyle = `grid-template-columns: 36px repeat(${hall.cols},64px);`;
+  let cells = `<div></div>` + Array.from({length:hall.cols},(_,c)=>`<div class="rowlabel mono">${c+1}</div>`).join('');
+  for(let r=0;r<hall.rows;r++){
+    const rowLabel = rowLabelFor(r);
+    cells += `<div class="rowlabel mono">${rowLabel}</div>`;
+    for(let c=0;c<hall.cols;c++){
+      const a = byPos[r+'_'+c];
+      const isBlocked = blockedSet.has(r+'_'+c);
+      const isSelected = editable && sel && sel.examId===examId && sel.hallId===hall.id && sel.row===r && sel.col===c;
+      const clickAttr = editable ? `onclick="selectSeatForSwap('${examId}','${hall.id}',${r},${c})"` : '';
+      if(isBlocked){
+        cells += `<div class="seatcell buffer" ${editable?clickAttr:''} title="Buffer seat — kept empty for distancing">AISLE</div>`;
+        continue;
+      }
+      if(!a){ cells += `<div class="seatcell empty ${editable?'editable':''}" ${clickAttr} title="${editable?'Empty seat — click to move the selected student here':''}">—</div>`; continue; }
+      const student = studentById(a.studentId);
+      const subj = student?subjectById(student.subjectId):null;
+      const isConflict = plan.warnings.some(w=>w.includes(`Seat ${a.seatNumber} in ${hall.name}`));
+      cells += `<div class="seatcell ${isConflict?'conflict':''} ${editable?'editable':''} ${isSelected?'selected':''}" ${clickAttr} style="background:${subj?subjectColor(subj.id):'#888'}" title="${esc(student?student.name:'')}${editable?' — click to select for swap':''}">
+        <div class="sc-roll">${esc(student?student.rollNumber:'')}</div>
+        <div class="sc-sub">${esc(subj?subj.code:'')}</div>
+      </div>`;
+    }
+  }
+  return `
+    <div class="seat-legend">${legend}</div>
+    ${editable ? `<div class="swap-hint">${sel && sel.examId===examId ? '↔ Seat selected — click another seat to swap, or click it again to cancel.' : '✎ Click any occupied seat, then click another seat to manually swap students.'}</div>` : ''}
+    <div class="plan-grid-wrap"><div class="plan-grid" style="${gridStyle}">${cells}</div></div>`;
+}
+async function selectSeatForSwap(examId, hallId, row, col){
+  const plan = DB.seatingPlans[examId];
+  if(!plan) return;
+  const hall = hallById(hallId);
+  const blocked = (plan.blocked||[]).some(b=>b.hallId===hallId && b.row===row && b.col===col);
+  if(blocked){ toast('That seat is a buffer/aisle seat and stays empty.','err'); return; }
+  const alloc = plan.allocations.find(a=>a.hallId===hallId && a.row===row && a.col===col);
+  const sel = UI.selectedSeat;
+  if(!sel || sel.examId!==examId){
+    if(!alloc){ toast('Select an occupied seat first.','err'); return; }
+    UI.selectedSeat = {examId, hallId, row, col};
+    render();
+    return;
+  }
+  if(sel.hallId===hallId && sel.row===row && sel.col===col){ UI.selectedSeat=null; render(); return; }
+  const selAlloc = plan.allocations.find(a=>a.hallId===sel.hallId && a.row===sel.row && a.col===sel.col);
+  if(!selAlloc){ UI.selectedSeat=null; render(); return; }
+  if(alloc){
+    const tmp = selAlloc.studentId; selAlloc.studentId = alloc.studentId; alloc.studentId = tmp;
+  } else {
+    selAlloc.hallId = hallId; selAlloc.row = row; selAlloc.col = col;
+    selAlloc.rowLabel = rowLabelFor(row); selAlloc.colNumber = col+1; selAlloc.seatNumber = row*hall.cols+col+1;
+  }
+  UI.selectedSeat = null;
+  const warnings = computeConflicts(examId);
+  await saveDB(); render();
+  toast(warnings.length ? `Seat updated — ${warnings.length} adjacency conflict(s) remain.` : 'Seat updated. No adjacent same-subject conflicts.', warnings.length?'err':'ok');
+}
+async function regeneratePlan(examId){
+  confirmDialog('Regenerate this seating plan?','This will recompute all seat assignments for this exam.', async ()=>{
+    delete DB.seatingPlans[examId];
+    examById(examId).status='draft';
+    UI.selectedSeat = null;
+    closeModal();
+    await saveDB(); render();
+    toast('Previous plan cleared — configure and generate again.');
+  });
+}
+async function publishPlan(examId){
+  DB.seatingPlans[examId].status = 'published';
+  examById(examId).status = 'published';
+  await saveDB(); render();
+  toast('Seating plan published. Students can now search their seats.','ok');
+}
+function printHallPlan(examId, hallId){
+  const exam = examById(examId); const plan = DB.seatingPlans[examId]; const hall = hallById(hallId);
+  if(!hall) return;
+  const allocs = plan.allocations.filter(a=>a.hallId===hallId).sort((a,b)=>a.seatNumber-b.seatNumber);
+  doPrint(`
+    <h2>${esc(exam.name)} — Hall ${esc(hall.name)}</h2>
+    <div style="color:#555; margin-bottom:14px;">${esc(hall.building)}, Floor ${hall.floor} · ${fmtDate(exam.date)} · ${fmtTime(exam.startTime)}–${fmtTime(exam.endTime)}</div>
+    <table style="width:100%; border-collapse:collapse; font-size:13px;">
+      <thead><tr style="border-bottom:2px solid #333;"><th style="text-align:left;padding:6px;">Seat</th><th style="text-align:left;padding:6px;">Row</th><th style="text-align:left;padding:6px;">Roll No</th><th style="text-align:left;padding:6px;">Name</th><th style="text-align:left;padding:6px;">Subject</th></tr></thead>
+      <tbody>${allocs.map(a=>{const st=studentById(a.studentId); const sub=st?subjectById(st.subjectId):null; return `<tr style="border-bottom:1px solid #ddd;"><td style="padding:5px;">${a.seatNumber}</td><td style="padding:5px;">${esc(a.rowLabel)}</td><td style="padding:5px;">${esc(st?.rollNumber||'')}</td><td style="padding:5px;">${esc(st?.name||'')}</td><td style="padding:5px;">${esc(sub?.name||'')}</td></tr>`;}).join('')}</tbody>
+    </table>`);
+}
+
+/* ---- Invigilators (admin) ---- */
+function adminInvigilators(){
+  return `
+  <div class="page-head"><div><h1>Invigilators</h1><p>Manage invigilators and hall assignments.</p></div>
+    <button class="btn btn-indigo" onclick="openModal('addInvig')">+ Add Invigilator</button></div>
+  <div class="panel"><div class="panel-body" style="padding-top:22px;">
+    ${DB.invigilators.length===0 ? emptyState('☰','No invigilators added yet.','Add Invigilator',"openModal('addInvig')") : `
+    <div class="table-scroll"><table class="responsive-cards"><thead><tr><th>Name</th><th>Employee ID</th><th>Department</th><th>Email</th><th>Phone</th><th>Actions</th></tr></thead><tbody>
+      ${DB.invigilators.map(i=>`<tr>
+        <td data-label="Name"><b>${esc(i.name)}</b></td>
+        <td data-label="Employee ID" class="mono">${esc(i.employeeId)}</td>
+        <td data-label="Department">${esc(i.department)}</td>
+        <td data-label="Email">${esc(i.email)}</td>
+        <td data-label="Phone">${esc(i.phone)}</td>
+        <td data-label="Actions">
+          <button class="icon-btn" title="Edit" onclick="openModal('editInvig','${i.id}')">✎</button>
+          <button class="icon-btn" title="Delete" onclick="deleteInvig('${i.id}')">✕</button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table></div>`}
+  </div></div>
+  <div class="panel">
+    <div class="panel-head"><h3>Hall Assignments</h3><button class="btn btn-sm btn-indigo" onclick="openModal('assignInvig')">+ Assign to Hall</button></div>
+    <div class="panel-body" style="padding-top:16px;">
+      ${DB.invigilatorAssignments.length===0 ? emptyState('☰','No assignments yet.',null,'') : `
+      <div class="table-scroll"><table class="responsive-cards"><thead><tr><th>Exam</th><th>Hall</th><th>Invigilator</th><th>Actions</th></tr></thead><tbody>
+        ${DB.invigilatorAssignments.map(a=>`<tr>
+          <td data-label="Exam">${esc(examById(a.examId)?.name||'—')}</td>
+          <td data-label="Hall">${esc(hallById(a.hallId)?.name||'—')}</td>
+          <td data-label="Invigilator">${esc(invById(a.invigilatorId)?.name||'—')}</td>
+          <td data-label="Actions"><button class="icon-btn" title="Remove" onclick="removeAssignment('${a.id}')">✕</button></td>
+        </tr>`).join('')}
+      </tbody></table></div>`}
+    </div>
+  </div>`;
+}
+function deleteInvig(id){
+  confirmDialog('Delete this invigilator?','', async ()=>{
+    DB.invigilators = DB.invigilators.filter(i=>i.id!==id);
+    DB.invigilatorAssignments = DB.invigilatorAssignments.filter(a=>a.invigilatorId!==id);
+    await saveDB(); closeModal(); render(); toast('Invigilator removed.');
+  });
+}
+function invigFormBody(i){
+  i = i||{name:'',employeeId:'',department:'',email:'',phone:''};
+  return `
+    <div class="form-row2">
+      <div class="field"><label>Name</label><input id="f_iname" value="${esc(i.name)}"></div>
+      <div class="field"><label>Employee ID</label><input id="f_iemp" class="mono" value="${esc(i.employeeId)}"></div>
+    </div>
+    <div class="form-row2">
+      <div class="field"><label>Department</label><input id="f_idept" value="${esc(i.department)}"></div>
+      <div class="field"><label>Phone</label><input id="f_iphone" value="${esc(i.phone)}"></div>
+    </div>
+    <div class="field"><label>Email</label><input id="f_iemail" value="${esc(i.email)}"></div>`;
+}
+async function saveInvig(editId){
+  const name = document.getElementById('f_iname').value.trim();
+  const emp = document.getElementById('f_iemp').value.trim();
+  const dept = document.getElementById('f_idept').value.trim();
+  const phone = document.getElementById('f_iphone').value.trim();
+  const email = document.getElementById('f_iemail').value.trim();
+  if(!name||!emp){ toast('Name and Employee ID are required.','err'); return; }
+  if(editId){ Object.assign(invById(editId), {name,employeeId:emp,department:dept,phone,email}); toast('Invigilator updated.'); }
+  else { DB.invigilators.push({id:uid('inv'),name,employeeId:emp,department:dept,phone,email}); toast('Invigilator added.'); }
+  await saveDB(); closeModal(); render();
+}
+function assignFormBody(){
+  return `
+    <div class="field"><label>Exam</label><select id="f_aexam">${DB.exams.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Hall</label><select id="f_ahall">${DB.halls.map(h=>`<option value="${h.id}">${esc(h.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Invigilator</label><select id="f_ainv">${DB.invigilators.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select></div>`;
+}
+async function saveAssignment(){
+  const examId = document.getElementById('f_aexam').value;
+  const hallId = document.getElementById('f_ahall').value;
+  const invId = document.getElementById('f_ainv').value;
+  if(!examId||!hallId||!invId){ toast('All fields are required.','err'); return; }
+  DB.invigilatorAssignments.push({id:uid('asg'), examId, hallId, invigilatorId:invId});
+  await saveDB(); closeModal(); render(); toast('Invigilator assigned.');
+}
+async function removeAssignment(id){
+  DB.invigilatorAssignments = DB.invigilatorAssignments.filter(a=>a.id!==id);
+  await saveDB(); render(); toast('Assignment removed.');
+}
+
+/* ---- Attendance (admin overview) ---- */
+function adminAttendance(){
+  const exam = UI.activeExamId ? examById(UI.activeExamId) : DB.exams[0];
+  const plan = exam ? DB.seatingPlans[exam.id] : null;
+  return `
+  <div class="page-head"><div><h1>Attendance</h1><p>Live attendance status across halls.</p></div></div>
+  <div class="toolbar">
+    <select onchange="UI.activeExamId=this.value; render();">
+      ${DB.exams.map(e=>`<option value="${e.id}" ${(exam&&exam.id===e.id)?'selected':''}>${esc(e.name)}</option>`).join('')}
+    </select>
+  </div>
+  ${!plan ? emptyState('✓','No seating plan generated for this exam yet.','Go to Seating Plans',"UI.adminTab='seating'; UI.activeExamId='"+(exam?exam.id:'')+"'; render();") : `
+  <div class="panel"><div class="panel-body" style="padding-top:20px;">
+    <div class="table-scroll"><table class="responsive-cards"><thead><tr><th>Hall</th><th>Total</th><th>Present</th><th>Absent</th><th>Unmarked</th></tr></thead><tbody>
+      ${[...new Set(plan.allocations.map(a=>a.hallId))].map(hallId=>{
+        const hall = hallById(hallId);
+        const allocs = plan.allocations.filter(a=>a.hallId===hallId);
+        let present=0, absent=0;
+        allocs.forEach(a=>{ const st = DB.attendance[exam.id+'_'+hallId+'_'+a.studentId]; if(st==='present') present++; else if(st==='absent') absent++; });
+        return `<tr><td data-label="Hall"><b>${esc(hall.name)}</b></td><td data-label="Total">${allocs.length}</td><td data-label="Present">${present}</td><td data-label="Absent">${absent}</td><td data-label="Unmarked">${allocs.length-present-absent}</td></tr>`;
+      }).join('')}
+    </tbody></table></div>
+  </div></div>`}`;
+}
+
+/* ---- Reports ---- */
+function adminReports(){
+  return `
+  <div class="page-head"><div><h1>Reports</h1><p>Generate printable and downloadable reports.</p></div></div>
+  <div class="card-grid">
+    ${reportCard('Hall-wise Seating Report','See every seat allocation grouped by hall.','hallwise')}
+    ${reportCard('Student-wise Allocation Report','Full roll-number-ordered allocation list.','studentwise')}
+    ${reportCard('Subject-wise Allocation Report','Allocation counts and seats grouped by subject.','subjectwise')}
+    ${reportCard('Invigilator Assignment Report','Which invigilator covers which hall.','invigreport')}
+    ${reportCard('Attendance Report','Present / absent counts by hall and exam.','attendreport')}
+  </div>`;
+}
+function reportCard(title,desc,key){
+  return `<div class="hall-card">
+    <h4 style="font-size:16px;">${title}</h4>
+    <p style="font-size:13px; color:var(--muted); margin:8px 0 14px;">${desc}</p>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-sm" onclick="runReport('${key}','print')">🖶 Print</button>
+      <button class="btn btn-sm" onclick="runReport('${key}','csv')">⤓ CSV</button>
+    </div>
+  </div>`;
+}
+function runReport(key, mode){
+  let rows = [], title = '';
+  if(key==='hallwise'){
+    title='Hall-wise Seating Report'; rows=[['Hall','Building','Row','Seat','Roll No','Name','Subject','Exam']];
+    Object.entries(DB.seatingPlans).forEach(([examId,plan])=>{
+      plan.allocations.forEach(a=>{ const st=studentById(a.studentId); const h=hallById(a.hallId); const sub=st?subjectById(st.subjectId):null;
+        rows.push([h?.name, h?.building, a.rowLabel, a.seatNumber, st?.rollNumber, st?.name, sub?.name, examById(examId)?.name]); });
+    });
+  } else if(key==='studentwise'){
+    title='Student-wise Allocation Report'; rows=[['Roll No','Name','Subject','Exam','Hall','Row','Seat']];
+    Object.entries(DB.seatingPlans).forEach(([examId,plan])=>{
+      [...plan.allocations].sort((a,b)=>{const s1=studentById(a.studentId),s2=studentById(b.studentId); return s1.rollNumber.localeCompare(s2.rollNumber);})
+      .forEach(a=>{ const st=studentById(a.studentId); const h=hallById(a.hallId); const sub=st?subjectById(st.subjectId):null;
+        rows.push([st?.rollNumber, st?.name, sub?.name, examById(examId)?.name, h?.name, a.rowLabel, a.seatNumber]); });
+    });
+  } else if(key==='subjectwise'){
+    title='Subject-wise Allocation Report'; rows=[['Subject','Code','Students Allocated']];
+    DB.subjects.forEach(s=>{
+      let count=0; Object.values(DB.seatingPlans).forEach(plan=>plan.allocations.forEach(a=>{ const st=studentById(a.studentId); if(st && st.subjectId===s.id) count++; }));
+      rows.push([s.name, s.code, count]);
+    });
+  } else if(key==='invigreport'){
+    title='Invigilator Assignment Report'; rows=[['Exam','Hall','Invigilator','Employee ID','Department']];
+    DB.invigilatorAssignments.forEach(a=>{ const inv=invById(a.invigilatorId); rows.push([examById(a.examId)?.name, hallById(a.hallId)?.name, inv?.name, inv?.employeeId, inv?.department]); });
+  } else if(key==='attendreport'){
+    title='Attendance Report'; rows=[['Exam','Hall','Present','Absent','Unmarked']];
+    Object.entries(DB.seatingPlans).forEach(([examId,plan])=>{
+      [...new Set(plan.allocations.map(a=>a.hallId))].forEach(hallId=>{
+        const allocs = plan.allocations.filter(a=>a.hallId===hallId);
+        let present=0, absent=0;
+        allocs.forEach(a=>{ const st = DB.attendance[examId+'_'+hallId+'_'+a.studentId]; if(st==='present') present++; else if(st==='absent') absent++; });
+        rows.push([examById(examId)?.name, hallById(hallId)?.name, present, absent, allocs.length-present-absent]);
+      });
+    });
+  }
+  if(rows.length<=1){ toast('No data available yet for this report.','err'); return; }
+  if(mode==='csv'){ csvDownload(key+'.csv', rows); toast('CSV downloaded.'); }
+  else {
+    doPrint(`<h2>${title}</h2><table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <thead><tr>${rows[0].map(h=>`<th style="text-align:left;border-bottom:2px solid #333;padding:5px;">${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.slice(1).map(r=>`<tr>${r.map(c=>`<td style="border-bottom:1px solid #ddd;padding:5px;">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>`);
+  }
+}
+
+/* ---- Settings ---- */
+function adminSettings(){
+  return `
+  <div class="page-head"><div><h1>Settings</h1><p>System information for this demo build.</p></div></div>
+  <div class="panel"><div class="panel-body" style="padding-top:20px;">
+    <div class="field"><label>College Name</label><input id="f_college" value="${esc(DB.collegeName||'Institute of Technology & Sciences')}"></div>
+    <button class="btn btn-indigo" onclick="saveSettings()">Save Changes</button>
+  </div></div>`;
+}
+async function saveSettings(){
+  DB.collegeName = document.getElementById('f_college').value.trim();
+  await saveDB(); toast('Settings saved.');
+}
+
+/* ================= INVIGILATOR TABS ================= */
+function renderInvigTab(tab){
+  if(tab==='profile') return invigProfile();
+  if(tab==='halls' || (UI.activeHallId)) return invigHalls();
+  return invigDashboard();
+}
+function myAssignments(){
+  return DB.invigilatorAssignments.filter(a=>a.invigilatorId===SESSION.invigilatorId);
+}
+function invigDashboard(){
+  const assignments = myAssignments();
+  return `
+  <div class="page-head"><div><h1>My Assigned Halls</h1><p>Halls you are invigilating.</p></div></div>
+  ${assignments.length===0 ? emptyState('⌂','No halls assigned to you yet.',null,'') : assignments.map(a=>{
+    const exam = examById(a.examId); const hall = hallById(a.hallId);
+    const plan = DB.seatingPlans[a.examId];
+    const count = plan ? plan.allocations.filter(x=>x.hallId===a.hallId).length : 0;
+    return `<div class="ih-card">
+      <div class="ih-info">
+        <h4>Hall ${esc(hall.name)}</h4>
+        <div class="ih-meta">
+          <span>Exam: ${esc(exam.name)}</span>
+          <span>Date: ${fmtDate(exam.date)}</span>
+          <span>Time: ${fmtTime(exam.startTime)}–${fmtTime(exam.endTime)}</span>
+          <span>Students: ${count}</span>
+        </div>
+      </div>
+      <button class="btn btn-indigo" onclick="openHall('${a.examId}','${a.hallId}')">Open Hall →</button>
+    </div>`;
+  }).join('')}`;
+}
+function openHall(examId, hallId){ UI.invigTab='halls'; UI.activeExamId=examId; UI.activeHallId=hallId; render(); }
+function invigHalls(){
+  const assignments = myAssignments();
+  if(!UI.activeHallId){
+    return assignments.length===0 ? emptyState('⌂','No halls assigned to you yet.',null,'') : `
+    <div class="page-head"><div><h1>My Halls</h1><p>Select a hall to open its seating chart.</p></div></div>
+    ${assignments.map(a=>{ const exam=examById(a.examId), hall=hallById(a.hallId);
+      return `<div class="ih-card"><div class="ih-info"><h4>${esc(hall.name)}</h4><div class="ih-meta"><span>${esc(exam.name)}</span><span>${fmtDate(exam.date)}</span></div></div>
+      <button class="btn btn-indigo" onclick="openHall('${a.examId}','${a.hallId}')">Open Hall →</button></div>`; }).join('')}`;
+  }
+  const exam = examById(UI.activeExamId), hall = hallById(UI.activeHallId);
+  const plan = DB.seatingPlans[UI.activeExamId];
+  if(!plan) return emptyState('⛶','Seating has not been generated for this exam yet.',null,'');
+  const allocs = plan.allocations.filter(a=>a.hallId===UI.activeHallId).sort((a,b)=>a.seatNumber-b.seatNumber);
+  const presentCount = allocs.filter(a=>DB.attendance[exam.id+'_'+hall.id+'_'+a.studentId]==='present').length;
+  const absentCount = allocs.filter(a=>DB.attendance[exam.id+'_'+hall.id+'_'+a.studentId]==='absent').length;
+  const notMarkedCount = allocs.length - presentCount - absentCount;
+  return `
+  <div class="back-link" onclick="UI.activeHallId=null; render();" style="cursor:pointer;">← Back to my halls</div>
+  <div class="page-head"><div><h1>${esc(hall.name)} — ${esc(exam.name)}</h1><p>${esc(hall.building)}, Floor ${hall.floor} · ${fmtDate(exam.date)}</p></div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-sm btn-indigo" onclick="markAllPresent('${exam.id}','${hall.id}')">Mark All Present</button>
+      <button class="btn btn-sm" onclick="printAttendanceSheet('${exam.id}','${hall.id}')">🖶 Print Attendance Sheet</button>
+    </div>
+  </div>
+  <div class="stat-grid" style="grid-template-columns:repeat(4,1fr); margin-bottom:16px;">
+    ${statCard(allocs.length,'Total Students')}
+    ${statCard(presentCount,'Present')}
+    ${statCard(absentCount,'Absent')}
+    ${statCard(notMarkedCount,'Not Marked')}
+  </div>
+  <div class="panel"><div class="panel-body" style="padding-top:16px;">
+    ${renderHallGrid(hall, plan)}
+  </div></div>
+  <div class="panel"><div class="panel-head"><h3>Student List &amp; Attendance</h3></div>
+    <div class="panel-body" style="padding-top:10px;">
+      <div class="table-scroll"><table class="responsive-cards"><thead><tr><th>Seat</th><th>Roll No</th><th>Name</th><th>Subject</th><th>Attendance</th></tr></thead><tbody>
+        ${allocs.map(a=>{
+          const st = studentById(a.studentId); const sub = st?subjectById(st.subjectId):null;
+          const key = exam.id+'_'+hall.id+'_'+a.studentId;
+          const cur = DB.attendance[key];
+          return `<tr>
+            <td data-label="Seat">${a.seatNumber}</td>
+            <td data-label="Roll No" class="mono">${esc(st?.rollNumber)}</td>
+            <td data-label="Name">${esc(st?.name)}</td>
+            <td data-label="Subject">${esc(sub?.name)}</td>
+            <td data-label="Attendance">
+              <button class="btn btn-sm ${cur==='present'?'btn-indigo':''}" onclick="markAttendance('${key}','present')">Present</button>
+              <button class="btn btn-sm ${cur==='absent'?'btn-danger':''}" onclick="markAttendance('${key}','absent')">Absent</button>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody></table></div>
+    </div>
+  </div>`;
+}
+async function markAttendance(key, status){
+  DB.attendance[key] = status;
+  await saveDB(); render();
+}
+async function markAllPresent(examId, hallId){
+  const plan = DB.seatingPlans[examId];
+  plan.allocations.filter(a=>a.hallId===hallId).forEach(a=>{ DB.attendance[examId+'_'+hallId+'_'+a.studentId]='present'; });
+  await saveDB(); render();
+  toast('All students marked present.');
+}
+function printAttendanceSheet(examId, hallId){
+  const exam = examById(examId), hall = hallById(hallId);
+  const plan = DB.seatingPlans[examId];
+  const allocs = plan.allocations.filter(a=>a.hallId===hallId).sort((a,b)=>a.seatNumber-b.seatNumber);
+  const invAssign = DB.invigilatorAssignments.find(a=>a.examId===examId && a.hallId===hallId);
+  const invName = invAssign ? invById(invAssign.invigilatorId)?.name : (invById(SESSION.invigilatorId)?.name||'');
+  doPrint(`
+    <h2 style="margin-bottom:2px;">${esc(DB.collegeName||'Institute of Technology & Sciences')}</h2>
+    <div style="margin-bottom:2px;"><b>${esc(exam.name)}</b></div>
+    <div style="color:#444; margin-bottom:14px;">Date: ${fmtDate(exam.date)} · Time: ${fmtTime(exam.startTime)}–${fmtTime(exam.endTime)} · Hall: ${esc(hall.name)} · Invigilator: ${esc(invName)}</div>
+    <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+      <thead><tr style="border-bottom:2px solid #333;">
+        <th style="text-align:left;padding:5px;">Sl.No</th><th style="text-align:left;padding:5px;">Roll No</th><th style="text-align:left;padding:5px;">Name</th>
+        <th style="text-align:left;padding:5px;">Subject</th><th style="text-align:left;padding:5px;">Seat</th><th style="text-align:left;padding:5px;">Signature</th><th style="text-align:left;padding:5px;">Attendance</th>
+      </tr></thead>
+      <tbody>${allocs.map((a,i)=>{ const st=studentById(a.studentId), sub=st?subjectById(st.subjectId):null; const status=DB.attendance[examId+'_'+hallId+'_'+a.studentId]||'';
+        return `<tr style="border-bottom:1px solid #ddd;"><td style="padding:5px;">${i+1}</td><td style="padding:5px;">${esc(st?.rollNumber)}</td><td style="padding:5px;">${esc(st?.name)}</td><td style="padding:5px;">${esc(sub?.name)}</td><td style="padding:5px;">${a.seatNumber}</td><td style="padding:5px; width:100px;"></td><td style="padding:5px;">${esc(status)}</td></tr>`; }).join('')}
+      </tbody>
+    </table>`);
+}
+function invigProfile(){
+  const inv = invById(SESSION.invigilatorId);
+  return `
+  <div class="page-head"><div><h1>Profile</h1><p>Your invigilator details.</p></div></div>
+  <div class="panel"><div class="panel-body" style="padding-top:20px; max-width:420px;">
+    <div class="field"><label>Name</label><input value="${esc(inv.name)}" disabled></div>
+    <div class="field"><label>Employee ID</label><input value="${esc(inv.employeeId)}" disabled></div>
+    <div class="field"><label>Department</label><input value="${esc(inv.department)}" disabled></div>
+    <div class="field"><label>Email</label><input value="${esc(inv.email)}" disabled></div>
+    <div class="field"><label>Phone</label><input value="${esc(inv.phone)}" disabled></div>
+  </div></div>`;
+}
+
+/* ================= MODAL SYSTEM ================= */
+function openModal(type, id){ UI.modal = {type, id}; renderModal(); }
+function closeModal(){ UI.modal = null; renderModal(); }
+function renderModal(){
+  let host = document.getElementById('modalHost');
+  if(!host){ host = document.createElement('div'); host.id='modalHost'; document.body.appendChild(host); }
+  if(!UI.modal){ host.innerHTML=''; return; }
+  const m = UI.modal;
+  const map = {
+    addExam:['New Exam', examFormBody(), `saveExam(null)`],
+    editExam:['Edit Exam', examFormBody(examById(m.id)), `saveExam('${m.id}')`],
+    addStudent:['Add Student', studentFormBody(), `saveStudent(null)`],
+    editStudent:['Edit Student', studentFormBody(studentById(m.id)), `saveStudent('${m.id}')`],
+    addSubject:['Add Subject', subjectFormBody(), `saveSubject(null)`],
+    editSubject:['Edit Subject', subjectFormBody(subjectById(m.id)), `saveSubject('${m.id}')`],
+    addHall:['Add Hall', hallFormBody(), `saveHall(null)`],
+    editHall:['Edit Hall', hallFormBody(hallById(m.id)), `saveHall('${m.id}')`],
+    addInvig:['Add Invigilator', invigFormBody(), `saveInvig(null)`],
+    editInvig:['Edit Invigilator', invigFormBody(invById(m.id)), `saveInvig('${m.id}')`],
+    assignInvig:['Assign Invigilator to Hall', assignFormBody(), `saveAssignment()`],
+  };
+  if(m.type==='uploadCsv'){
+    host.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal()"><div class="modal">
+      <div class="modal-head"><h3>Upload Student List</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div class="hint" style="margin-bottom:12px;">CSV format: <span class="mono">student_id,roll_number,name,department,year,section,subject</span></div>
+        <input type="file" accept=".csv" onchange="handleCsvUpload(this)">
+      </div>
+      <div class="modal-foot"><button class="btn" onclick="closeModal()">Cancel</button></div>
+    </div></div>`;
+    return;
+  }
+  if(m.type==='confirm'){
+    host.innerHTML = `<div class="modal-overlay"><div class="modal" style="max-width:420px;">
+      <div class="modal-head"><h3>${m.title}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+      <div class="modal-body"><p style="margin:0; color:var(--muted); font-size:14px;">${m.msg}</p></div>
+      <div class="modal-foot"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-danger" onclick="(${m.onConfirmName})()">Confirm</button></div>
+    </div></div>`;
+    return;
+  }
+  const [title, body, saveCall] = map[m.type] || ['','',''];
+  host.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal()"><div class="modal">
+    <div class="modal-head"><h3>${title}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">${body}</div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-indigo" onclick="${saveCall}">Save</button></div>
+  </div></div>`;
+}
+let __confirmFn = null;
+function confirmDialog(title, msg, onConfirm){
+  __confirmFn = onConfirm;
+  UI.modal = {type:'confirm', title, msg, onConfirmName:'__runConfirm'};
+  renderModal();
+}
+function __runConfirm(){ if(__confirmFn) __confirmFn(); }
+
+/* ================= INTERACTIVE BACKGROUND ================= */
+/* A quiet field of drifting "seat" squares, colour-matched to the subject palette,
+   that gently part around the cursor — a nod to the seating-chart theme without
+   distracting from the app itself. */
+function initBackground(){
+  const canvas = document.getElementById('bgCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr;
+  let particles = [];
+  const mouse = {x:-9999, y:-9999, active:false};
+
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio||1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W*dpr; canvas.height = H*dpr;
+    canvas.style.width = W+'px'; canvas.style.height = H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const count = Math.max(24, Math.min(70, Math.round((W*H)/26000)));
+    particles = Array.from({length:count},()=>spawnParticle());
+  }
+  function spawnParticle(){
+    return {
+      x: Math.random()*W, y: Math.random()*H,
+      size: 8 + Math.random()*10,
+      vx: (Math.random()-0.5)*0.12, vy: -0.05 - Math.random()*0.12,
+      color: SUBJECT_COLORS[Math.floor(Math.random()*SUBJECT_COLORS.length)],
+      baseOpacity: 0.05 + Math.random()*0.08,
+      angle: Math.random()*Math.PI,
+      spin: (Math.random()-0.5)*0.002,
+    };
+  }
+  function step(){
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{
+      // drift
+      p.x += p.vx; p.y += p.vy; p.angle += p.spin;
+      if(p.y < -20){ p.y = H+20; p.x = Math.random()*W; }
+      if(p.x < -20) p.x = W+20; if(p.x > W+20) p.x = -20;
+      // gentle repulsion from cursor for an "interactive" feel
+      let ox = 0, oy = 0, opacity = p.baseOpacity;
+      if(mouse.active){
+        const dx = p.x - mouse.x, dy = p.y - mouse.y;
+        const dist = Math.hypot(dx,dy), radius = 140;
+        if(dist < radius){
+          const f = (1 - dist/radius);
+          ox = (dx/(dist||1)) * f * 26;
+          oy = (dy/(dist||1)) * f * 26;
+          opacity = Math.min(0.5, p.baseOpacity + f*0.35);
+        }
+      }
+      ctx.save();
+      ctx.translate(p.x+ox, p.y+oy);
+      ctx.rotate(p.angle);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = opacity;
+      const r = 3;
+      const s = p.size;
+      ctx.beginPath();
+      ctx.moveTo(-s/2+r,-s/2);
+      ctx.arcTo(s/2,-s/2, s/2,s/2, r);
+      ctx.arcTo(s/2,s/2, -s/2,s/2, r);
+      ctx.arcTo(-s/2,s/2, -s/2,-s/2, r);
+      ctx.arcTo(-s/2,-s/2, s/2,-s/2, r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
+    requestAnimationFrame(step);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('mousemove', e=>{ mouse.x=e.clientX; mouse.y=e.clientY; mouse.active=true; });
+  window.addEventListener('mouseleave', ()=>{ mouse.active=false; });
+  window.addEventListener('touchmove', e=>{ if(e.touches[0]){ mouse.x=e.touches[0].clientX; mouse.y=e.touches[0].clientY; mouse.active=true; } }, {passive:true});
+  window.addEventListener('touchend', ()=>{ mouse.active=false; });
+  resize();
+  requestAnimationFrame(step);
+}
+
+/* ================= INIT ================= */
+async function init(){
+  initBackground();
+  loadDB();
+  render();
+}
+init();
+</script>
+</body>
+</html>
